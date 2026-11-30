@@ -54,8 +54,15 @@ This project is built on top of **[ArcaneLantern/a7iii-open-gate-test](https://g
 4. **Reload the RTOS cache (CRITICAL — do NOT pull the battery):**
    - **Unplug USB.**
    - Turn the camera **power switch OFF for 5 seconds**, then **ON**.
-   - Switch the dial to **Movie** and record.
-5. **Restore stock 4.04:**
+   - *Why this matters:* `libJit` writes the patch from the camera's Linux core, while `av-cam.bin` (`SyncAICSetter`) runs on a separate **RTOS core** (`0x035c6000`). The 5-second power-switch OFF/ON suspends and resumes the body, flushing the RTOS L1 instruction cache so it loads the patched 10-bit code from RAM cleanly. Pulling the battery would wipe RAM back to stock.
+   - Switch the dial to **Movie** and record a short test clip.
+5. **Verify your recorded test clip:**
+   - Check the `.MP4` in `ffprobe`, MediaInfo, or your NLE (DaVinci Resolve Studio / Premiere / Final Cut):
+     ```bash
+     ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,pix_fmt,bits_per_raw_sample,width,height,r_frame_rate -of default=noprint_wrappers=1 C0001.MP4
+     ```
+     Expected: `profile=High 4:2:2`, `pix_fmt=yuv422p10le`, `bits_per_raw_sample=10`, `1920x1080`, and a clean image with no green stripes.
+6. **Restore stock 4.04:**
    - Either **pull the battery for 10 seconds**, or run `./putback_stock.command`.
 
 ---
@@ -75,8 +82,11 @@ This project is built on top of **[ArcaneLantern/a7iii-open-gate-test](https://g
 4. **Reload the RTOS cache (CRITICAL — do NOT pull the battery):**
    - **Unplug USB.**
    - Turn the camera **power switch OFF for 5 seconds**, then **ON**.
-   - Switch the dial to **Movie** and record.
-5. **Restore stock 4.04:**
+   - *Why this matters:* `libJit` writes the patch from the camera's Linux core, while `av-cam.bin` (`SyncAICSetter`) runs on a separate **RTOS core** (`0x035c6000`). The 5-second power-switch OFF/ON flushes the RTOS L1 instruction cache so it loads the patched 10-bit code from RAM cleanly. Pulling the battery would wipe RAM back to stock.
+   - Switch the dial to **Movie** and record a short test clip.
+5. **Verify your recorded test clip:**
+   - Check the `.MP4` in `ffprobe`, MediaInfo, or your NLE (`profile=High 4:2:2`, `pix_fmt=yuv422p10le`, `bits_per_raw_sample=10`, `1920x1080`, clean image with no green stripes).
+6. **Restore stock 4.04:**
    - Either **pull the battery for 10 seconds**, or double-click `windows\putback_stock.cmd`.
 
 ---
