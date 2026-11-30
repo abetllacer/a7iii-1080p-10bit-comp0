@@ -1,0 +1,7 @@
+.venv/
+windows/.venv/
+macos/.venv/
+windows/camera_private/
+**/__pycache__/
+*.pyc
+.DS_Store

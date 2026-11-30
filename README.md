@@ -1,0 +1,130 @@
+# Sony A7 III (`ILCE-7M3` fw `4.04`) — True 1080p 10-bit 4:2:2 (`comp=0`)
+
+A **RAM-only** patch that enables **true, uncompressed-pipeline `1920×1080` 10-bit 4:2:2 (`H.264 High 4:2:2`, `yuv422p10le`)** internal recording on the **Sony A7 III (`ILCE-7M3`, firmware `4.04`)** at **`24p / 25p / 30p / 60p 50M`**.
+
+- **Zero flash writes:** Everything runs in camera RAM over USB (`libJit`). Pulling the battery for ~10 seconds (or running `putback`) restores 100% stock firmware `4.04`.
+- **Survives power-switch OFF/ON:** Turning the camera's power switch **OFF** (with the battery left in) suspends the body and **keeps the 10-bit patch active** when you switch it back **ON**.
+
+> [!WARNING]
+> **ILCE-7M3 firmware `4.04` only.** The launcher verifies `DeviceInfo.xml`, `LIRO` headers, and exact stock bytes before patching and refuses to write if anything does not match. Use at your own risk.
+
+---
+
+## Credits & Upstream Framework
+
+This project is built on top of **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern/a7iii-open-gate-test)** (`CT1_usb_first_contact`, `K2_open_gate` USB/Jiritsu RAM-only runner, and `libJit` toolchain) and **[sony-pmca-re](https://github.com/ma1co/sony-pmca-re)** (`a82f5ba`). Full credit to **ArcaneLantern** for the safe USB service-mode loader and verification harness.
+
+---
+
+## Quick Start: Installation & Usage
+
+### Camera Preparation (One-Time)
+1. Set your camera menu to:
+   - **File Format:** `XAVC S HD`
+   - **Record Setting:** `24p 50M`, `25p 50M`, `30p 50M`, or `60p 50M`
+   - **Proxy Recording:** `Off`
+   - **USB Connection:** `Mass Storage`
+2. Turn the camera power switch **OFF for 3s → ON** so those settings are saved across battery pulls.
+3. Put the mode dial on **M (Stills)** before connecting USB.
+
+---
+
+### macOS
+
+**Requirements:** macOS with Python **3.9+** (`python3` via python.org or Xcode Command Line Tools — no Homebrew needed).
+
+1. **Install dependencies** (creates `macos/.venv` from `macos/requirements.txt`):
+   ```bash
+   cd macos
+   chmod +x *.command
+   ./setup.command
+   ```
+   *(Packages installed: `pyusb==1.3.1`, `pycryptodomex==3.24.2`, `libusb-package==1.0.30.1`.)*
+2. **Optional dry-run** (no camera needed):
+   ```bash
+   ./dry_run.command
+   ```
+3. **Apply the 1080p 10-bit patch:**
+   - Connect the camera via USB (dial on **M (Stills)**).
+   - Run `./apply_10bit_1080p.command` (enter your macOS `sudo` password so macOS lets `libusb` claim the camera, then type `YES`).
+4. **Reload the RTOS cache (CRITICAL — do NOT pull the battery):**
+   - **Unplug USB.**
+   - Turn the camera **power switch OFF for 5 seconds**, then **ON**.
+   - Switch the dial to **Movie** and record.
+5. **Restore stock 4.04:**
+   - Either **pull the battery for 10 seconds**, or run `./putback_stock.command`.
+
+---
+
+### Windows
+
+**Requirements:** Windows 10/11 with Python **3.10+** (installed from python.org with the `py` launcher) and **[Zadig](https://zadig.akeo.ie/)** (one-time driver setup).
+
+1. **Install dependencies** (creates `windows\.venv` from `windows\requirements.txt`):
+   - Double-click `windows\setup.cmd` (or run it in Command Prompt).
+   *(Packages installed: `pyusb==1.3.1`, `pycryptodomex==3.24.2`.)*
+2. **One-time USB driver setup (Zadig):**
+   - When the script first switches the camera to Sony Service Mode (`USB 054C:0336`), Windows needs the **`libusb-win32`** driver bound to `054C:0336` via **Zadig** (`Options → List All Devices` → select the Sony `054C:0336` device → install `libusb-win32`). Leave Mass Storage (`054C:0C02`) on its default Windows driver.
+3. **Apply the 1080p 10-bit patch:**
+   - Connect the camera via USB (dial on **M (Stills)**).
+   - Double-click `windows\apply_10bit_1080p.cmd` and type `YES`.
+4. **Reload the RTOS cache (CRITICAL — do NOT pull the battery):**
+   - **Unplug USB.**
+   - Turn the camera **power switch OFF for 5 seconds**, then **ON**.
+   - Switch the dial to **Movie** and record.
+5. **Restore stock 4.04:**
+   - Either **pull the battery for 10 seconds**, or double-click `windows\putback_stock.cmd`.
+
+---
+
+## How True 10-bit Was Enabled (`comp=0` Pipeline)
+
+On stock A7 III firmware `4.04`, the internal movie pipeline runs in **AIC-compressed 8-bit 4:2:0** (`comp=1`, `1.000 B/px`) inside a `2.07 MB` frame pool (`0x295`). Simply flipping the H.264 encoder to 10-bit (`avc422`) is not enough because the upstream image buffer is still 8-bit 4:2:0.
+
+`patch/m3hd_comp0.c` applies **24 targeted RAM patches**:
+1. **Reassigns 1080p frame buffers (`yc_mode_table` at `0x6433a2ec`):** Switches 1080p modes (`b0`, `f8`, `11c`) from pool `0x295` (`2.07 MB` slots) to 4K's pool **`0x2d9`** (`8.29 MB` slots) and sets **`comp = 0`** (`2.000 B/px` uncompressed 4:2:2).
+2. **Switches `VFX` transfer to 10-bit (`0x63958fa6`, `0x639590c0`):** Updates `vfx_src_fmt` and `vfx_dst_fmt` to uncompressed 10-bit 4:2:2 (`0x06`).
+3. **Disables AIC compression in `Sequence_Movie` & `SyncAICSetter`:** Bypasses AIC enable flags (`0x63957c5e`, `0x63957cd6`) and patches **all 6 `SyncAICSetter` ports** (`0`, `4`, `9`, `0xd`, `0xa`, `0xb` at `0x639313fa–0x6393152c`) to uncompressed mode `6`.
+4. **Enables `H.264 High 4:2:2` 10-bit (`50M` profiles):** Patches `avc_start` and `create_ch` for **`60p`, `30p`, `25p`, and `24p` 50M** to `High 4:2:2` 10-bit.
+5. **RTOS cache reload:** Because `libJit` writes RAM from the Linux core while `av-cam.bin` runs on the separate RTOS core (`0x035c6000`), the **5-second power switch OFF → ON** step flushes the RTOS L1 instruction cache so `SyncAICSetter` executes the patched code cleanly.
+
+---
+
+## Why This Is True 10-bit (Not 8-bit Padded to 10-bit)
+
+An 8-bit signal padded into a 10-bit container (`value << 2`) only produces pixel values divisible by `4` (empty bottom 2 bits), or minor codec rounding around multiples of `4`.
+
+With `comp=0` enabled, live camera recordings (`ffprobe`: `H.264 High 4:2:2`, `yuv422p10le`, `bits_per_raw_sample=10`) show **all four 10-bit LSB residues (`Y mod 4`) densely populated** across smooth gradients and S-Log3 scenes:
+- **`24p 50M` (smooth wall, S-Log3 / PP8):** `Y mod 4 = [73758, 74412, 74013, 74046]`
+- **`60p 50M` (S-Log3 / PP8):** `Y mod 4 = [587686, 520559, 457113, 508242]`
+
+This confirms genuine 10-bit precision (`1024` levels/channel) and full `4:2:2` chroma are preserved from the ISP through `VFX`/`YC` into the H.264 encoder.
+
+---
+
+## Why This Is Better Than Stock 8-bit and `avc422`
+
+| Mode | Upstream `YC` Buffer | Encoder Output | Real Precision & Chroma |
+| :--- | :--- | :--- | :--- |
+| **Stock 8-bit** | `comp=1` (AIC 8-bit 4:2:0) | `High` (`yuv420p`, 8-bit) | 256 levels/ch, 4:2:0 chroma — prone to banding in S-Log2/S-Log3 skies and walls. |
+| **`avc422` only (`comp=1`)** | `comp=1` (AIC 8-bit 4:2:0) | `High 4:2:2` (`yuv422p10le`, 10-bit) | Encoder writes 10-bit 4:2:2, **but the source data was already quantized to 8-bit 4:2:0 upstream** — less codec banding, but no real 10-bit sensor/ISP detail or true 4:2:2 color. |
+| **This Patch (`comp=0`)** | **`comp=0` (Uncompressed 10-bit 4:2:2)** | **`High 4:2:2` (`yuv422p10le`, 10-bit)** | **True 10-bit (`1024` levels) + true `4:2:2` chroma end-to-end.** Clean S-Log3 gradients, stronger color grading latitude, and sharper chroma edges. |
+
+---
+
+## Why It Is Limited to 1080p (and Not 4K)
+
+From the camera's `DmmConfig.bin` memory pool table:
+- **1080p uncompressed 4:2:2 (`2.000 B/px`)** requires **`4.15 MB` per frame** (`4,147,200` bytes). Stock 4K pool **`0x2d9`** has `6` slots of **`8.29 MB`** (`8,294,400` bytes), so 1080p `comp=0` fits with `2×` headroom.
+- **4K (`3840×2160`) uncompressed 4:2:2** requires **`16.59 MB` per frame** (`16,588,800` bytes) — **`2×` larger than the largest stock movie pool slot** in `DmmConfig.bin`, alongside additional 4K-specific AIC hardware units (`Spica` / `port 0x2b`/`0x2c`) that are not yet bypassed.
+
+---
+
+## Repository Contents
+
+- `patch/m3hd_comp0.c` — C source for the 24-block RAM patch (`apply` & `putback`)
+- `patch/build.sh` — Optional ARM cross-compile script (`arm-linux-gnueabi-gcc`)
+- `patch/libJit_hd_comp0_apply.so` / `libJit_hd_comp0_putback.so` — Prebuilt, SHA-256-verified camera helpers
+- `patch/run_hd_comp0.py` — SHA-256-checked launcher
+- `windows/` — `setup.cmd`, `requirements.txt`, one-click `.cmd` launchers, and minimal `CT1` / `K2` / `sony-pmca-re` USB runner
+- `macos/` — `setup.command`, `requirements.txt`, and one-click `.command` launchers
