@@ -130,7 +130,15 @@ This confirms genuine 10-bit precision (`1024` levels/channel) and full `4:2:2` 
 
 From the camera's `DmmConfig.bin` memory pool table:
 - **1080p uncompressed 4:2:2 (`2.000 B/px`)** requires **`4.15 MB` per frame** (`4,147,200` bytes). Stock 4K pool **`0x2d9`** has `6` slots of **`8.29 MB`** (`8,294,400` bytes), so 1080p `comp=0` fits with `2×` headroom.
-- **4K (`3840×2160`) uncompressed 4:2:2** requires **`16.59 MB` per frame** (`16,588,800` bytes) — **`2×` larger than the largest stock movie pool slot** in `DmmConfig.bin`, alongside additional 4K-specific AIC hardware units (`Spica` / `port 0x2b`/`0x2c`) that are not yet bypassed.
+- **4K (`3840×2160`) uncompressed 4:2:2** requires **`16.59 MB` per frame** (`16,588,800` bytes) — **`2×` larger than the largest stock movie pool slot** in `DmmConfig.bin`.
+
+### Ongoing 4K Research — Is True 4K 10-bit (`comp=0`) Possible?
+
+4K true 10-bit is **not solved yet** and faces two major hurdles on ILCE-7M3:
+1. **The `16.59 MB`/frame pool wall (`comp=0`):** No stock movie pool in `DmmConfig.bin` has `16.59 MB` slots. Running 4K uncompressed (`comp=0`) would require either re-partitioning/resizing a RAM pool cleanly without starving the ISP/encoder, or finding a **10-bit compressed AIC mode (`comp=1`)** instead of `comp=0` (unproven).
+2. **Remaining 4K AIC hardware units:** Even after patching all 37 `apl_mov_set_aic` calls, `rc_vmc`, `spica_comp`, and flipping `Spica` ports `0x33..0x38` to `mode=6`, live 4K `comp=0` tests still output **64-px vertical green AIC stripes**, and bank-0 ports `0x2b`/`0x2c` (plus banks `1..3`) remain in `mode=4`.
+
+*(Note: **4K `avc422`** — encoding the stock 8-bit 4:2:0 `comp=1` buffer into a clean `3840×2160` `H.264 High 4:2:2` 10-bit `96.7 Mb/s` bitstream — **does** work on live hardware at `24p 100M`, though it is not true 10-bit from the ISP like this 1080p `comp=0` patch.)*
 
 ---
 
