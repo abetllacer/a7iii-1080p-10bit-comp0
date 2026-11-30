@@ -1,5 +1,9 @@
 # Sony A7 III (`ILCE-7M3` fw `4.04`) — True 1080p 10-bit 4:2:2 (`comp=0`)
 
+> [!IMPORTANT]
+> **RAM-only patch — nothing is permanently modified or flashed.**  
+> Your camera goes **100% back to stock firmware `4.04` as soon as you pull the battery for ~10 seconds** (or run `putback`). Turning the power switch **OFF/ON** with the battery left in keeps the patch active until the battery is removed.
+
 A **RAM-only** patch that enables **true, uncompressed-pipeline `1920×1080` 10-bit 4:2:2 (`H.264 High 4:2:2`, `yuv422p10le`)** internal recording on the **Sony A7 III (`ILCE-7M3`, firmware `4.04`)** at **`24p / 25p / 30p / 60p 50M`**.
 
 - **Zero flash writes:** Everything runs in camera RAM over USB (`libJit`). Pulling the battery for ~10 seconds (or running `putback`) restores 100% stock firmware `4.04`.
