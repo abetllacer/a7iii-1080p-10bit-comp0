@@ -22,7 +22,7 @@ A **RAM-only** patch that makes the A7 III record 1080p as **H.264 High 4:2:2, 1
 
 ## Status (2026-12-01)
 
-- ✅ **Works:** the 1080p patch above, tested on camera. The launcher and recovery were hardened on 2026-12-01; that version hasn't run on a camera yet.
+- ✅ **Works:** the 1080p patch above, tested on camera. The hardened launcher and helper (safer checks and clearer results, 2026-12-01) were also verified on camera the same day: `RESULT: SUCCESS`, clean 1080p High 4:2:2 `yuv422p10le` clips at 24p and 60p.
 - ❌ **Genuine 10-bit:** not reachable so far. The codec can take 10-bit input, but nothing in the camera writes 10-bit samples. Forcing it gives a garbage picture.
 - ❌ **4K uncompressed:** blocked (frames too large for the camera's buffers; internal compression re-enabled every frame).
 - 🔬 **In progress:** sharper, oversampled 1080p made from the 4K sensor readout (24/25/30p). Not in this repo yet.
