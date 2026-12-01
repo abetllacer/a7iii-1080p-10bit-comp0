@@ -16,6 +16,7 @@ echo   3. Mode dial is on M (Stills) and USB is connected.
 echo.
 
 ".venv\Scripts\python.exe" -I -B "..\patch\run_hd_comp0.py" apply --go --firmware-shown 4.04 %*
+if errorlevel 1 goto failed
 
 echo.
 echo ================================================================
@@ -33,3 +34,16 @@ echo   4. Verify your test clip in ffprobe / MediaInfo / your NLE:
 echo        - H.264 High 4:2:2, yuv422p10le, 10-bit, clean image
 echo ================================================================
 pause
+exit /b 0
+
+:failed
+echo.
+echo ================================================================
+echo  NOT APPLIED - the helper did not confirm success (see above)
+echo ================================================================
+echo Do NOT power-cycle and record expecting 10-bit. Check the output above.
+echo If it says UNDO INCOMPLETE, or you are unsure what state the camera is in,
+echo pull the battery for 10 seconds: that restores stock RAM.
+echo ================================================================
+pause
+exit /b 1

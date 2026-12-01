@@ -4,7 +4,8 @@
 > **This is still research.** It is not a finished "true 10-bit" hack. The working patch records **H.264 High 4:2:2 10-bit-coded** video, **but the encoder input is still 8-bit**. Everything below separates what is proven, what failed, and what is still open. Expect changes, dead ends and corrections.
 
 > [!IMPORTANT]
-> **RAM-only: nothing is flashed.** Pull the battery for ~10 s (or run `putback`) and the camera is 100 % stock `4.04` again. The power switch OFF/ON keeps a patch active until the battery is removed.
+> **The patch is RAM-only.** No firmware is flashed and the patch never touches persistent settings. To run, Sony's service loader temporarily writes the helper to the service work partition (`/tmp/jiritsu/libJit.so`). It is deleted and confirmed gone in the same session; see [How one run works](#how-one-run-works-and-what-is-written-outside-ram).
+> Pull the battery for ~10 s (or run `putback`) and the camera is 100 % stock `4.04` again. The power switch OFF/ON keeps a patch active until the battery is removed.
 
 > [!WARNING]
 > **ILCE-7M3 firmware `4.04` only.** Every helper checks `DeviceInfo.xml`, the `LIRO` header and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
@@ -57,6 +58,7 @@ Built on **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern
    ```
 2. **Optional dry run** (no camera needed): `./dry_run.command`
 3. **Apply:** connect the camera (dial on **M**), run `./apply_10bit_1080p.command`, enter your macOS password (so `libusb` can claim the camera), and type `YES`.
+   - It must end with **`RESULT: SUCCESS`**. Only then does it print the power-cycle steps. On `RESULT: FAILED` it says so and stops; see [Reading the result](#reading-the-result).
 4. **Reload the RTOS cache. Do NOT pull the battery.** Unplug USB, turn the **power switch OFF for 5 s, then ON**.
    - `libJit` patches RAM from the Linux core, but `av-cam.bin` runs on a separate RTOS core. The suspend/resume makes it reload the patched code. A battery pull wipes the patch.
 5. Dial to **Movie** and record a test clip, then verify it:
@@ -73,6 +75,7 @@ Built on **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern
 1. **Install dependencies:** run `windows\setup.cmd` (`pyusb==1.3.1`, `pycryptodomex==3.24.2`).
 2. **One-time driver set-up (Zadig):** when the script first switches the camera to service mode (`USB 054C:0336`), bind **`libusb-win32`** to `054C:0336` in Zadig (Options → List All Devices). Leave Mass Storage (`054C:0C02`) on its default driver.
 3. **Apply:** connect the camera (dial on **M**), run `windows\apply_10bit_1080p.cmd`, and type `YES`.
+   - It must end with **`RESULT: SUCCESS`**. The power-cycle steps are printed only then.
 4. **Reload the RTOS cache:** unplug USB, power switch **OFF 5 s → ON** (do not pull the battery). Dial **Movie** and record a test clip.
 5. **Verify** the clip in `ffprobe`, MediaInfo or your NLE (same expectations as macOS).
 6. **Restore stock:** pull the battery for 10 s, or run `windows\putback_stock.cmd`.
@@ -82,6 +85,59 @@ Built on **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern
 2. **VFX transfer** (`0x63958fa6`, `0x639590c0`): `vfx_src_fmt`/`vfx_dst_fmt` `0x04 → 0x06`.
 3. **Sequence_Movie flags** (`0x63957c5e`, `0x63957cd6`) and **all 6 `SyncAICSetter` ports** (`0`, `4`, `9`, `0xd`, `0xa`, `0xb`) set to mode 6. This is memory-arbiter bandwidth for the larger buffer.
 4. **Encoder rows** (`avc_start` / `create_ch`, 60p/30p/25p/24p 50M) set to `High 4:2:2` 10-bit coding. These are byte copies of the firmware's own native 10-bit rows 135–137. Native rows also differ in their bitrate/CPB fields, which `hd_comp0` leaves at their 8-bit values.
+
+### How one run works, and what is written outside RAM
+The patch itself is only ever written to RAM through `/dev/mem`. To run code on the camera, the launcher uses Sony's service loader, and that writes **one temporary file outside RAM**:
+
+1. The camera switches to service mode, and the launcher reads `DeviceInfo.xml`. If it isn't the `4.04` file, nothing else is sent.
+2. The launcher mounts the service work area at `/tmp/jiritsu`.
+3. It checks for leftovers from an earlier run:
+   - **`/tmp/jiritsu/libJit.so`**: if it is one of this kit's helpers (current or earlier release, matched by SHA-256), it is deleted first. If it is anything else, the run stops and leaves it alone.
+   - **An old result file:** it is saved to your PC, then deleted.
+4. The pinned helper is written to **`/tmp/jiritsu/libJit.so`** on the service work partition, which is how the camera loads it. The camera loads it once.
+5. The helper:
+   - checks the `LIRO` header;
+   - reads all 24 blocks and requires each one to be exactly stock or exactly target;
+   - writes, then reads back;
+   - writes its report to `/tmp_network/m3og_result.txt` (a RAM tmpfs), or to `/tmp/jiritsu` if that is missing.
+6. The launcher deletes `libJit.so` and then **confirms it is gone**. Next it reads and deletes the result file. Finally it always unmounts the work area and ends the service session.
+
+**If a run is interrupted** (cable pulled, PC crash), `libJit.so` may stay on the work partition.
+- The camera does **not** load it again on its own. It only runs when the service loader is told to load it.
+- The next run of this kit finds it and deletes it before doing anything else (step 3).
+- The RAM patch state is shown in that run's `before:` block list. If the camera's state is unclear, a 10 s battery pull returns RAM to stock.
+
+### Reading the result
+The helper's report starts with `m3og m3hd_comp0 level test2|putback for ILCE-7M3 4.04` and ends with `== done …`. It contains exactly one outcome line:
+
+| Outcome line | Meaning | Launcher |
+|---|---|---|
+| `DONE: … each read back; final read-back of all 0x18 blocks OK` | Every changed block was read back. Then **all** 24 blocks were read back in the target (apply) or stock (put-back) state. | `RESULT: SUCCESS` |
+| `NOTHING TO DO: …` | All blocks were already in the wanted state, so nothing was written. | `RESULT: SUCCESS` |
+| `NOT DONE: … nothing written` | A refusal (firmware identity, unexpected bytes) before any write. | `RESULT: FAILED` |
+| `NOT DONE: … every change undone and read back` | A write, read-back or the final check failed. Every block this run touched was put back to its earlier bytes, and each undo was read back. | `RESULT: FAILED` |
+| `!! UNDO INCOMPLETE` | An undo write or its read-back failed. **Pull the battery for 10 s.** | `RESULT: FAILED` |
+
+**Rollback rule:** a block is marked *before* its write, because a failed write may be partial. Rollback restores each marked block to its pre-run bytes and checks it by reading back.
+
+The launcher exits non-zero unless all of these hold:
+- the result was read;
+- the header is right;
+- the report is complete;
+- the outcome is `DONE` or `NOTHING TO DO`.
+
+The Windows/macOS scripts print the power-cycle and recording steps only on success.
+
+**Offline checks** (research tree, Unicorn emulation of the built helpers against the real `4.04` `av-cam.bin`) cover:
+- apply and put-back;
+- repeat runs;
+- a write failing at the first, second, 12th and last block;
+- a read-back mismatch;
+- a failed undo;
+- a block changed by something else during the run (caught by the final read-back);
+- refusals.
+
+They also check that the launcher's parser gives the right exit status in each case.
 
 ---
 

@@ -2,8 +2,20 @@
  * m3hd_comp0.c: RAM-only 1080p comp=0 (uncompressed 8-bit 4:2:2) + pool 0x2d9
  *               + 1080p 50M avc422 encoder profile test for ILCE-7M3 4.04.
  *
- * MODE_APPLY=1 -> apply patches in RAM via /dev/mem
- * MODE_APPLY=0 -> putback (restore stock 4.04 bytes in RAM)
+ * MODE_APPLY=1 -> apply   (K2 step "test2"): stock -> target in RAM via /dev/mem
+ * MODE_APPLY=0 -> putback (K2 step "putback"): target -> stock in RAM
+ *
+ * Result file: m3og format, so the launcher can tell success from failure.
+ *   line 1  "m3og m3hd_comp0 level test2|putback for ILCE-7M3 4.04"
+ *   exactly one of
+ *     "DONE: ..."            every changed block read back, then ALL blocks read back in the final state
+ *     "NOTHING TO DO: ..."   every block was already in the final state; nothing written
+ *     "NOT DONE: ..."        nothing changed, or every change was undone and each undo was read back
+ *     "!! UNDO INCOMPLETE"   an undo write or its read-back failed: pull the battery for 10 s
+ *   last line "== done, bytes before this line: ..."
+ *
+ * Rollback: a block is marked before its write (a failed write may be partial). On any failure every marked block is
+ * written back to the bytes it held before this run, and each of those writes is read back.
  */
 
 typedef unsigned char u8;
@@ -230,28 +242,64 @@ static const struct block BLK[N_BLOCKS] = {
 
 enum { ST_UNREAD = 0, ST_STOCK = 1, ST_TARGET = 2, ST_OTHER = 3 };
 
-static void read_blocks(int st[N_BLOCKS], u8 cur[N_BLOCKS][8])
+#if MODE_APPLY
+#define STEP     "test2"
+#define WANT     ST_TARGET
+#else
+#define STEP     "putback"
+#define WANT     ST_STOCK
+#endif
+
+static void read_blocks(int st[N_BLOCKS])
 {
+    u8 cur[8];
     for (int i = 0; i < N_BLOCKS; i++) {
-        if (pread_all(BLK[i].va - PHYS_DELTA, cur[i], BLK[i].len) < 0) {
-            st[i] = ST_UNREAD;
-        } else if (mem_eq(cur[i], BLK[i].stock, BLK[i].len)) {
-            st[i] = ST_STOCK;
-        } else if (mem_eq(cur[i], BLK[i].target, BLK[i].len)) {
-            st[i] = ST_TARGET;
-        } else {
-            st[i] = ST_OTHER;
-        }
-        ps("  "); ps(BLK[i].name); ps(" @ "); px(BLK[i].va); ps(" = ");
+        if (pread_all(BLK[i].va - PHYS_DELTA, cur, BLK[i].len) < 0) st[i] = ST_UNREAD;
+        else if (mem_eq(cur, BLK[i].stock, BLK[i].len)) st[i] = ST_STOCK;
+        else if (mem_eq(cur, BLK[i].target, BLK[i].len)) st[i] = ST_TARGET;
+        else st[i] = ST_OTHER;
+        ps("block "); ps(BLK[i].name); ps(" va "); px(BLK[i].va); ps(" now ");
         if (st[i] == ST_UNREAD) ps("UNREAD");
-        else {
-            pbytes(cur[i], BLK[i].len);
-            if (st[i] == ST_STOCK) ps(" (STOCK)");
-            else if (st[i] == ST_TARGET) ps(" (TARGET)");
-            else ps(" (OTHER)");
-        }
+        else pbytes(cur, BLK[i].len);
+        ps(st[i] == ST_STOCK ? "  STOCK" : st[i] == ST_TARGET ? "  TARGET" : "  OTHER");
         nl();
     }
+}
+
+static void verdict(const int st[N_BLOCKS])
+{
+    int s = 0, t = 0;
+    for (int i = 0; i < N_BLOCKS; i++) {
+        if (st[i] == ST_STOCK) s++;
+        else if (st[i] == ST_TARGET) t++;
+    }
+    if (s == N_BLOCKS) ps("VERDICT READY (stock)\n");
+    else if (t == N_BLOCKS) ps("VERDICT READY (hd comp0 applied)\n");
+    else if (s + t == N_BLOCKS) ps("VERDICT MIXED (some blocks stock, some applied)\n");
+    else ps("VERDICT NOT READY (unexpected bytes)\n");
+}
+
+/* write n bytes and read them back; 0 only if the read-back equals what was written */
+static int write_checked(u32 va, const u8 *want, u32 n)
+{
+    u8 rb[8];
+    if (pwrite_all(va - PHYS_DELTA, want, n) < 0) return -1;
+    if (pread_all(va - PHYS_DELTA, rb, n) < 0) return -1;
+    return mem_eq(rb, want, n) ? 0 : -1;
+}
+
+/* put every marked block back to the bytes it held before this run; 1 if every undo was read back equal */
+static int undo(const int written[N_BLOCKS], const int before[N_BLOCKS])
+{
+    int ok = 1;
+    for (int i = 0; i < N_BLOCKS; i++) {
+        if (!written[i]) continue;
+        const u8 *back = before[i] == ST_STOCK ? BLK[i].stock : BLK[i].target;
+        int r = write_checked(BLK[i].va, back, BLK[i].len);
+        ps("undo "); ps(BLK[i].name); ps(r == 0 ? " read back OK\n" : " FAILED\n");
+        if (r != 0) ok = 0;
+    }
+    return ok;
 }
 
 __attribute__((constructor, used)) static void m3hd_main(void)
@@ -267,94 +315,89 @@ __attribute__((constructor, used)) static void m3hd_main(void)
     }
     if (out_fd < 0) return;
 
-    ps("m3hd_comp0 level ");
-#if MODE_APPLY
-    ps("apply");
-#else
-    ps("putback");
-#endif
-    ps(" for ILCE-7M3 4.04\n");
+    ps("m3og m3hd_comp0 level " STEP " for ILCE-7M3 4.04\n");
     ps("euid "); px((u32)sc3(NR_geteuid32, 0, 0, 0));
     ps(" pid "); px((u32)sc3(NR_getpid, 0, 0, 0)); nl();
+    ps("build: 1080p 24/25/30/60p 50M comp=0 + pool 0x2d9 + avc422 rows, 24 blocks\n");
 
     mem_fd = sys_open("/dev/mem", O_RDWR, 0);
     if (mem_fd < 0) {
-        ps("!! /dev/mem open failed "); px((u32)mem_fd); nl();
-        ps("Outcome: NOT DONE (no /dev/mem)\n");
+        ps("!! no /dev/mem "); px((u32)mem_fd); nl();
+        ps("VERDICT NOT READY (no /dev/mem)\n");
+        ps("NOT DONE: no /dev/mem, nothing written\n");
         goto done;
     }
 
     u8 hdr[16];
     if (pread_all(AVCAM_PHYS, hdr, 16) < 0 || !mem_eq(hdr, LIROHDR, 16)) {
-        ps("!! LIRO header mismatch\n");
-        ps("Outcome: NOT DONE (firmware identity mismatch)\n");
+        ps("!! LIRO header mismatch\nVERDICT NOT READY (firmware identity)\n");
+        ps("NOT DONE: firmware identity mismatch, nothing written\n");
         goto close_mem;
     }
-    ps("LIRO header matches ILCE-7M3 4.04\n");
+    ps("lirohdr phys "); px(AVCAM_PHYS); ps(" SAME as the 4.04 file\n");
 
-    int st[N_BLOCKS];
-    u8 cur[N_BLOCKS][8];
+    int before[N_BLOCKS];
     ps("before:\n");
-    read_blocks(st, cur);
+    read_blocks(before);
+    verdict(before);
 
     for (int i = 0; i < N_BLOCKS; i++) {
-        if (st[i] != ST_STOCK && st[i] != ST_TARGET) {
-            ps("Outcome: NOT DONE (unexpected bytes in ");
-            ps(BLK[i].name);
-            ps(")\n");
+        if (before[i] != ST_STOCK && before[i] != ST_TARGET) {
+            ps("NOT DONE: unexpected bytes in "); ps(BLK[i].name); ps(", nothing written\n");
             goto close_mem;
         }
     }
 
-    int written[N_BLOCKS];
-    for (int i = 0; i < N_BLOCKS; i++) written[i] = 0;
-
-    int fail = 0;
-    for (int i = 0; i < N_BLOCKS; i++) {
-#if MODE_APPLY
-        if (st[i] == ST_STOCK) {
-            written[i] = 1;
-            if (pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].target, BLK[i].len) < 0) {
-                fail = 1; break;
-            }
-            u8 rb[8];
-            if (pread_all(BLK[i].va - PHYS_DELTA, rb, BLK[i].len) < 0 ||
-                !mem_eq(rb, BLK[i].target, BLK[i].len)) {
-                fail = 1; break;
-            }
-        }
-#else
-        if (st[i] == ST_TARGET) {
-            written[i] = 1;
-            if (pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].stock, BLK[i].len) < 0) {
-                fail = 1; break;
-            }
-            u8 rb[8];
-            if (pread_all(BLK[i].va - PHYS_DELTA, rb, BLK[i].len) < 0 ||
-                !mem_eq(rb, BLK[i].stock, BLK[i].len)) {
-                fail = 1; break;
-            }
-        }
-#endif
-    }
-
-    if (fail) {
+    {
+        int written[N_BLOCKS];
+        int nw = 0, nbytes = 0, fail = 0;
         for (int i = 0; i < N_BLOCKS; i++) {
-            if (written[i]) {
-#if MODE_APPLY
-                pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].stock, BLK[i].len);
-#else
-                pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].target, BLK[i].len);
-#endif
+            written[i] = 0;
+            if (before[i] == WANT) continue;
+            const u8 *to = WANT == ST_TARGET ? BLK[i].target : BLK[i].stock;
+            written[i] = 1;            /* marked before the write: a failed write may be partial */
+            if (write_checked(BLK[i].va, to, BLK[i].len) != 0) {
+                ps("!! write or read-back failed in "); ps(BLK[i].name); nl();
+                fail = 1;
+                break;
+            }
+            nw++; nbytes += (int)BLK[i].len;
+        }
+
+        int after[N_BLOCKS];
+        if (!fail) {
+            /* final gate: every block, written or not, must now read back in the wanted state */
+            ps("after:\n");
+            read_blocks(after);
+            verdict(after);
+            for (int i = 0; i < N_BLOCKS; i++) {
+                if (after[i] != WANT) {
+                    ps("!! final read-back: "); ps(BLK[i].name); ps(" is not in the wanted state\n");
+                    fail = 1;
+                }
             }
         }
-        ps("Outcome: NOT DONE (write/readback failed, rolled back)\n");
-        goto close_mem;
-    }
 
-    ps("after:\n");
-    read_blocks(st, cur);
-    ps("Outcome: DONE\n");
+        if (fail) {
+            int any = 0;
+            for (int i = 0; i < N_BLOCKS; i++) any |= written[i];
+            if (!any) {
+                ps("NOT DONE: final read-back failed, nothing was written by this run\n");
+            } else if (undo(written, before)) {
+                ps("NOT DONE: write or read-back failed; every change undone and read back\n");
+            } else {
+                ps("!! UNDO INCOMPLETE: pull the battery for 10 s to restore stock\n");
+            }
+            goto close_mem;
+        }
+
+        if (nw == 0) {
+            ps("NOTHING TO DO: all "); px((u32)N_BLOCKS); ps(" blocks already read back in the wanted state\n");
+        } else {
+            ps("DONE: "); px((u32)nbytes); ps(" bytes written in "); px((u32)nw);
+            ps(" blocks, each read back; final read-back of all "); px((u32)N_BLOCKS); ps(" blocks OK\n");
+        }
+    }
 
 close_mem:
     sys_close(mem_fd);

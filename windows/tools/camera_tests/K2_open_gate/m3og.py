@@ -237,6 +237,7 @@ STEPS = {
                "FRONT-END LOG: the firmware's own status print for its front end is switched on (4 bits of one byte)"),
 }
 PINNED = {sha for _n, sha, _w, _t in STEPS.values()}
+CLEANUP_OK = set()       # earlier releases of a kit's own helpers: recognised only to delete a leftover; never sent
 LIB_MAX = 65520                                  # one upload packet (the A7 IV client's bound)
 
 SET_FILE_PATH, SET_FILE2, GET_FILE2, FILE_DELETE2, MOUNT = 0x400F, 0x4010, 0x4011, 0x4012, 0x4002
@@ -411,7 +412,7 @@ def steps(session, camera, step, lib, out):
     session.say("Known-answer read: DeviceInfo.xml equals the 4.04 file")
     there, data = read(camera, LIB_PATH)
     if there:
-        if c.sha256(data) not in PINNED:
+        if c.sha256(data) not in PINNED | CLEANUP_OK:
             raise c.StopTest("a libJit.so that is NOT one of this kit's libraries is on the service partition (%d bytes). "
                              "It is left alone and nothing was written." % len(data))
         session.say("This kit's own libJit.so from an earlier, interrupted run is on the partition; deleting it first")
@@ -488,6 +489,11 @@ def parse_result(data, step):
     if STEPS[step][2]:
         outcome = ("UNDO INCOMPLETE" if pick("!! UNDO INCOMPLETE") else "DONE" if pick("DONE: ") else "NOTHING TO DO" if pick("NOTHING TO DO")
                    else "NOT DONE" if pick("NOT DONE: ") else "UNKNOWN")
+        if outcome == "UNKNOWN":        # older research helpers print "Outcome: DONE" / "Outcome: NOT DONE (...)"
+            legacy = pick("Outcome: ")
+            if legacy:
+                word = legacy[len("Outcome: "):]
+                outcome = "NOT DONE" if word.startswith("NOT DONE") else "DONE" if word.strip() == "DONE" else "UNKNOWN"
     blocks = {}
     for ln in lines:
         m = re.match(r"block (\S+) va (0x[0-9a-f]+) len (0x[0-9a-f]+) .*  (STOCK|TEST\d+|MIXED|OTHER)$", ln)
@@ -504,7 +510,7 @@ def parse_result(data, step):
              "camlog": [ln for ln in lines if ln.startswith("camlog ")],
              "tv_system": next((ln.split("tv system ", 1)[1].strip() for ln in lines if ln.startswith("slot 28 hmax ") and "tv system " in ln), None),
              "verdicts": verdicts, "outcome": outcome,
-             "outcome_line": pick("DONE: ") or pick("NOTHING TO DO") or pick("NOT DONE: ") or pick("!! UNDO INCOMPLETE"),
+             "outcome_line": pick("!! UNDO INCOMPLETE") or pick("DONE: ") or pick("NOTHING TO DO") or pick("NOT DONE: ") or pick("Outcome: "),
              "blocks": blocks, "problems": [ln for ln in lines if ln.startswith("!!")]}
     cmd = re.search(r"== file /proc/cmdline\n(.*?)\n== end", t, re.S)
     facts["kernel_command_line"] = cmd.group(1).strip() if cmd else None
@@ -1147,6 +1153,21 @@ def main():
             import time
             time.sleep(3)
             c.print_pnp(session, "after the stop request")
+    sys.exit(final_status(args.step, session.results))
+
+
+def final_status(step, results):
+    """0 only when the helper's result was read back and says the step succeeded; the launchers print the next steps
+    (power cycle, recording) only on 0. A stopped session, a missing or cut result, or any other outcome is 1."""
+    f = (results.get("k2") or {}).get("result") or {}
+    ok = bool(f.get("header_ok") and f.get("complete"))
+    if STEPS[step][2]:
+        ok = ok and f.get("outcome") in ("DONE", "NOTHING TO DO")
+    why = "" if ok else (" (no helper result was read)" if not f else " (header %s, %s, outcome %s)"
+                         % ("ok" if f.get("header_ok") else "NOT as expected", "complete" if f.get("complete") else "INCOMPLETE",
+                            f.get("outcome")))
+    print("RESULT: %s%s" % ("SUCCESS" if ok else "FAILED", why), flush=True)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

@@ -16,7 +16,18 @@ echo "  2. Proxy Recording = Off   | USB Connection = Mass Storage"
 echo "  3. Mode dial is on M (Stills) and USB is connected."
 echo
 
-sudo ".venv/bin/python" -I -B "../patch/run_hd_comp0.py" apply --go --firmware-shown 4.04 "$@"
+if ! sudo ".venv/bin/python" -I -B "../patch/run_hd_comp0.py" apply --go --firmware-shown 4.04 "$@"; then
+  echo
+  echo "================================================================"
+  echo " NOT APPLIED - the helper did not confirm success (see above)"
+  echo "================================================================"
+  echo "Do NOT power-cycle and record expecting 10-bit. Check the output above."
+  echo "If it says UNDO INCOMPLETE, or you are unsure what state the camera is in,"
+  echo "pull the battery for 10 seconds: that restores stock RAM."
+  echo "================================================================"
+  read -r -p "Press Return to close. "
+  exit 1
+fi
 
 echo
 echo "================================================================"
