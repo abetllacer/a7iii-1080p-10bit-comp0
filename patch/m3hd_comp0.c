@@ -313,6 +313,7 @@ __attribute__((constructor, used)) static void m3hd_main(void)
     for (int i = 0; i < N_BLOCKS; i++) {
 #if MODE_APPLY
         if (st[i] == ST_STOCK) {
+            written[i] = 1;
             if (pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].target, BLK[i].len) < 0) {
                 fail = 1; break;
             }
@@ -321,10 +322,10 @@ __attribute__((constructor, used)) static void m3hd_main(void)
                 !mem_eq(rb, BLK[i].target, BLK[i].len)) {
                 fail = 1; break;
             }
-            written[i] = 1;
         }
 #else
         if (st[i] == ST_TARGET) {
+            written[i] = 1;
             if (pwrite_all(BLK[i].va - PHYS_DELTA, BLK[i].stock, BLK[i].len) < 0) {
                 fail = 1; break;
             }
@@ -333,7 +334,6 @@ __attribute__((constructor, used)) static void m3hd_main(void)
                 !mem_eq(rb, BLK[i].stock, BLK[i].len)) {
                 fail = 1; break;
             }
-            written[i] = 1;
         }
 #endif
     }

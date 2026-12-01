@@ -96,41 +96,40 @@ This project is built on top of **[ArcaneLantern/a7iii-open-gate-test](https://g
 On stock A7 III firmware `4.04`, the internal movie pipeline runs in **AIC-compressed 8-bit 4:2:0** (`comp=1`, `1.000 B/px`) inside a `2.07 MB` frame pool (`0x295`). Simply flipping the H.264 encoder to 10-bit (`avc422`) is not enough because the upstream image buffer is still 8-bit 4:2:0.
 
 `patch/m3hd_comp0.c` applies **24 targeted RAM patches**:
-1. **Reassigns 1080p frame buffers (`yc_mode_table` at `0x6433a2ec`):** Switches 1080p modes (`b0`, `f8`, `11c`) from pool `0x295` (`2.07 MB` slots) to 4K's pool **`0x2d9`** (`8.29 MB` slots) and sets **`comp = 0`** (`2.000 B/px` uncompressed 4:2:2).
-2. **Switches `VFX` transfer to 10-bit (`0x63958fa6`, `0x639590c0`):** Updates `vfx_src_fmt` and `vfx_dst_fmt` to uncompressed 10-bit 4:2:2 (`0x06`).
+1. **Reassigns 1080p frame buffers (`yc_mode_table` at `0x6433a2ec`):** Switches 1080p modes (`b0`, `f8`, `11c`) from pool `0x295` (`2.07 MB` slots) to 4K's pool **`0x2d9`** (`8.29 MB` slots) and sets **`comp = 0`** (uncompressed `YC` buffer).
+2. **Switches `VFX` transfer to `mode=6` (`0x63958fa6`, `0x639590c0`):** Updates `vfx_src_fmt` and `vfx_dst_fmt` from `0x04` to `0x06`.
 3. **Disables AIC compression in `Sequence_Movie` & `SyncAICSetter`:** Bypasses AIC enable flags (`0x63957c5e`, `0x63957cd6`) and patches **all 6 `SyncAICSetter` ports** (`0`, `4`, `9`, `0xd`, `0xa`, `0xb` at `0x639313fa–0x6393152c`) to uncompressed mode `6`.
 4. **Enables `H.264 High 4:2:2` 10-bit (`50M` profiles):** Patches `avc_start` and `create_ch` for **`60p`, `30p`, `25p`, and `24p` 50M** to `High 4:2:2` 10-bit.
 5. **RTOS cache reload:** Because `libJit` writes RAM from the Linux core while `av-cam.bin` runs on the separate RTOS core (`0x035c6000`), the **5-second power switch OFF → ON** step flushes the RTOS L1 instruction cache so `SyncAICSetter` executes the patched code cleanly.
 
 ---
 
-## Why This Is True 10-bit (Not 8-bit Padded to 10-bit)
+## Verification & Open Technical Questions
 
-An 8-bit signal padded into a 10-bit container (`value << 2`) only produces pixel values divisible by `4` (empty bottom 2 bits), or minor codec rounding around multiples of `4`.
-
-With `comp=0` enabled, live camera recordings (`ffprobe`: `H.264 High 4:2:2`, `yuv422p10le`, `bits_per_raw_sample=10`) show **all four 10-bit LSB residues (`Y mod 4`) densely populated** across smooth gradients and S-Log3 scenes:
+Live camera recordings (`ffprobe`: `H.264 High 4:2:2`, `yuv422p10le`, `bits_per_raw_sample=10`) show all four 10-bit LSB residues (`Y mod 4`) populated across smooth gradients and S-Log3 scenes:
 - **`24p 50M` (smooth wall, S-Log3 / PP8):** `Y mod 4 = [73758, 74412, 74013, 74046]`
 - **`60p 50M` (S-Log3 / PP8):** `Y mod 4 = [587686, 520559, 457113, 508242]`
 
-This confirms genuine 10-bit precision (`1024` levels/channel) and full `4:2:2` chroma are preserved from the ISP through `VFX`/`YC` into the H.264 encoder.
+> [!NOTE]
+> **Caveat on `mode=6` packing and `Y mod 4`:** Lossy H.264 10-bit encoding (`High 4:2:2`) can populate all four `Y mod 4` bins even from an 8-bit source, and we have not yet dumped a live `YC` DRAM buffer in `mode=6` to confirm its exact pixel packing (8-bit 4:2:2 is `2.0 B/px` = `4.15 MB`; packed 10-bit 4:2:2 is `2.5 B/px` = `5.18 MB`; padded 10-bit is up to `8.29 MB` — all of which fit in pool `0x2d9`'s `8.29 MB` slots). Confirming true upstream 10-bit precision vs. `comp=1` `avc422` requires a live `YC` DRAM dump or a locked-off `comp=1 avc422` vs. `comp=0 mode=6` gradient A/B test.
 
 ---
 
-## Why This Is Better Than Stock 8-bit and `avc422`
+## Why This Differs From Stock 8-bit and `avc422`
 
-| Mode | Upstream `YC` Buffer | Encoder Output | Real Precision & Chroma |
+| Mode | Upstream `YC` Buffer | Encoder Output | Notes |
 | :--- | :--- | :--- | :--- |
 | **Stock 8-bit** | `comp=1` (AIC 8-bit 4:2:0) | `High` (`yuv420p`, 8-bit) | 256 levels/ch, 4:2:0 chroma — prone to banding in S-Log2/S-Log3 skies and walls. |
-| **`avc422` only (`comp=1`)** | `comp=1` (AIC 8-bit 4:2:0) | `High 4:2:2` (`yuv422p10le`, 10-bit) | Encoder writes 10-bit 4:2:2, **but the source data was already quantized to 8-bit 4:2:0 upstream** — less codec banding, but no real 10-bit sensor/ISP detail or true 4:2:2 color. |
-| **This Patch (`comp=0`)** | **`comp=0` (Uncompressed 10-bit 4:2:2)** | **`High 4:2:2` (`yuv422p10le`, 10-bit)** | **True 10-bit (`1024` levels) + true `4:2:2` chroma end-to-end.** Clean S-Log3 gradients, stronger color grading latitude, and sharper chroma edges. |
+| **`avc422` only (`comp=1`)** | `comp=1` (AIC 8-bit 4:2:0) | `High 4:2:2` (`yuv422p10le`, 10-bit) | Encoder writes 10-bit 4:2:2, **but the upstream `YC` buffer is still AIC-compressed 8-bit 4:2:0.** |
+| **This Patch (`comp=0`)** | **`comp=0` (`mode=6`, pool `0x2d9`)** | **`High 4:2:2` (`yuv422p10le`, 10-bit)** | Eliminates upstream AIC compression and feeds uncompressed `mode=6` (`comp=0`) `4:2:2` into the 10-bit `High 4:2:2` encoder. |
 
 ---
 
 ## Why It Is Limited to 1080p (and Not 4K)
 
 From the camera's `DmmConfig.bin` memory pool table:
-- **1080p uncompressed 4:2:2 (`2.000 B/px`)** requires **`4.15 MB` per frame** (`4,147,200` bytes). Stock 4K pool **`0x2d9`** has `6` slots of **`8.29 MB`** (`8,294,400` bytes), so 1080p `comp=0` fits with `2×` headroom.
-- **4K (`3840×2160`) uncompressed 4:2:2** requires **`16.59 MB` per frame** (`16,588,800` bytes) — **`2×` larger than the largest stock movie pool slot** in `DmmConfig.bin`.
+- **1080p `comp=0`** (`4.15 MB` at `2.0 B/px`, `5.18 MB` at `2.5 B/px`, or `8.29 MB` at `4.0 B/px`) fits inside stock 4K pool **`0x2d9`** (`6` slots of **`8.29 MB`** / `8,294,400` bytes).
+- **4K (`3840×2160`) `comp=0`** requires **`16.59 MB`/frame** even at `2.0 B/px` (`20.74 MB` at `2.5 B/px`) — **`2×+` larger than the largest stock movie pool slot** in `DmmConfig.bin`.
 
 ### Ongoing 4K Research — Is True 4K 10-bit (`comp=0`) Possible?
 

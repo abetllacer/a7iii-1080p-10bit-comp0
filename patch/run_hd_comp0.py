@@ -9,10 +9,10 @@ ROOT = HERE.parent
 K2_DIR = ROOT / "windows/tools/camera_tests/K2_open_gate"
 
 APPLY_PATH = HERE / "libJit_hd_comp0_apply.so"
-APPLY_SHA = "a58587d996a2808f560397406e29ce2b71cd7a6a96ab9fdb84ad9952eec81506"
+APPLY_SHA = "ba69bcfd83ff85e17e19bb53f19ba401145cfb8da8c78d47de710256c00ec5ee"
 
 PUTBACK_PATH = HERE / "libJit_hd_comp0_putback.so"
-PUTBACK_SHA = "3e38cdadeb7a01543e2c738a0ba2ee3bfdd36c9df5830a96fa411d9fd3bb2b77"
+PUTBACK_SHA = "83977041cf0285f853cbd156adca93018be9846d4e4dff3ed6e3df9878a39f8b"
 
 for p, expected in [(APPLY_PATH, APPLY_SHA), (PUTBACK_PATH, PUTBACK_SHA)]:
     actual = hashlib.sha256(p.read_bytes()).hexdigest()
