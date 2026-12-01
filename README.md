@@ -1,4 +1,4 @@
-# Sony A7 III (`ILCE-7M3` fw `4.04`) — True 1080p 10-bit 4:2:2 (`comp=0`)
+# Sony A7 III (`ILCE-7M3` fw `4.04`) — 1080p 10-bit 4:2:2 (`comp=0`) Research
 
 > [!IMPORTANT]
 > **RAM-only patch — nothing is permanently modified or flashed.**  
