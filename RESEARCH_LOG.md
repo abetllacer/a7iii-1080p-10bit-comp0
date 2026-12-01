@@ -1,0 +1,242 @@
+# Sony A7 III (`ILCE-7M3` fw `4.04`) — 1080p `comp=0` & 10-bit `High 4:2:2` Research — full log
+
+> This is the complete research log and detailed reference (formerly the README). For the short overview and run steps, see [README.md](README.md).
+
+> [!CAUTION]
+> **This is still research.** It is not a finished "true 10-bit" hack. The working patch records **H.264 High 4:2:2 10-bit-coded** video, **but the encoder input is still 8-bit**. Everything below separates what is proven, what failed, and what is still open. Expect changes, dead ends and corrections.
+
+> [!IMPORTANT]
+> **The patch is RAM-only.** No firmware is flashed and the patch never touches persistent settings. To run, Sony's service loader temporarily writes the helper to the service work partition (`/tmp/jiritsu/libJit.so`). It is deleted and confirmed gone in the same session; see [How one run works](#how-one-run-works-and-what-is-written-outside-ram).
+> Pull the battery for ~10 s (or run `putback`) and the camera is 100 % stock `4.04` again. The power switch OFF/ON keeps a patch active until the battery is removed.
+
+> [!WARNING]
+> **ILCE-7M3 firmware `4.04` only.** Every helper checks `DeviceInfo.xml`, the `LIRO` header and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
+
+---
+
+## Status at a glance (2026-12-01)
+
+| | Status |
+|---|---|
+| **Working** | `hd_comp0` patch: 1920×1080 `H.264 High 4:2:2`, `yuv422p10le`, 24p/25p/30p/60p 50M, uncompressed 4:2:2 YC buffer (`comp=0`, pool `0x2d9`). Real 4:2:2 chroma and 10-bit *coding* precision. |
+| **Proven limit** | The encoder is told the input is **8-bit** (InputFormat 6). Chroma is hard-wired to 0 at `0x63689922`. No extra tonal levels come from the sensor/ISP. |
+| **Proven** | The H.264 codec **can** take 10-bit input (InputFormats 1, 2 and 5). The codec firmware has a 10-bit fetch mode, and InputFormat 2 ran live without errors. |
+| **Failed** | Forcing InputFormat 2 (10-bit compressed) at the encoder: the clip records cleanly but the **picture is garbage**. The camera's 8-bit AIC frames are not that format. |
+| **Ruled out (unsafe)** | Setting the YC mode-table compress byte to 2 or 3: a producer set-up tests `comp == 1` exactly, which risks a DMA overrun. |
+| **Not supported by evidence** | "Route B" via `pin_param_table` (`0x6461ad7e = 03`): live stock values show that table does not set the encoder input format. |
+| **Missing** | A **10-bit producer**. Nothing found in `av-cam` writes 10-bit YC samples, and the meaning of port modes other than 4 and 6 is unknown. |
+| **4K** | `comp=0` at 4K needs 16.59 MB per frame, more than any stock movie pool. Still memory-bound. |
+
+Details, evidence and tools are under [`research/`](research/). The [research log](#research-log-what-we-tried) below summarises them.
+
+---
+
+## Credits & upstream framework
+
+Built on **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern/a7iii-open-gate-test)** (`CT1_usb_first_contact`, the `K2_open_gate` USB/Jiritsu RAM-only runner, and the `libJit` toolchain) and **[sony-pmca-re](https://github.com/ma1co/sony-pmca-re)** (`a82f5ba`). Full credit to **ArcaneLantern** for the safe USB service-mode loader, firmware tracing and verification harness. Thanks as well to the author of the 2026-11-30 static trace whose InputFormat map drove much of the work below.
+
+---
+
+## Quick start: the working `hd_comp0` patch
+
+### Camera preparation (one-time)
+1. Set the camera menu:
+   - **File Format:** `XAVC S HD`
+   - **Record Setting:** `24p 50M`, `25p 50M`, `30p 50M` or `60p 50M`
+   - **Proxy Recording:** `Off`
+   - **USB Connection:** `Mass Storage`
+2. Turn the power switch **OFF for 3 s → ON** so those settings survive battery pulls.
+3. Put the mode dial on **M (Stills)** before connecting USB.
+
+### macOS
+
+**Requirements:** macOS with Python **3.9+** (`python3` from python.org or the Xcode Command Line Tools; no Homebrew needed).
+
+1. **Install dependencies.** This creates `macos/.venv` from `macos/requirements.txt` (`pyusb==1.3.1`, `pycryptodomex==3.24.2`, `libusb-package==1.0.30.1`):
+   ```bash
+   cd macos
+   chmod +x *.command
+   ./setup.command
+   ```
+2. **Optional dry run** (no camera needed): `./dry_run.command`
+3. **Apply:** connect the camera (dial on **M**), run `./apply_10bit_1080p.command`, enter your macOS password (so `libusb` can claim the camera), and type `YES`.
+   - It must end with **`RESULT: SUCCESS`**. Only then does it print the power-cycle steps. On `RESULT: FAILED` it says so and stops; see [Reading the result](#reading-the-result).
+4. **Reload the RTOS cache. Do NOT pull the battery.** Unplug USB, turn the **power switch OFF for 5 s, then ON**.
+   - `libJit` patches RAM from the Linux core, but `av-cam.bin` runs on a separate RTOS core. The suspend/resume makes it reload the patched code. A battery pull wipes the patch.
+5. Dial to **Movie** and record a test clip, then verify it:
+   ```bash
+   ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,pix_fmt,bits_per_raw_sample,width,height,r_frame_rate -of default=noprint_wrappers=1 C0001.MP4
+   ```
+   You should see `profile=High 4:2:2`, `pix_fmt=yuv422p10le`, `bits_per_raw_sample=10`, `1920x1080`, and a clean image.
+6. **Restore stock:** pull the battery for 10 s, or run `./putback_stock.command`.
+
+### Windows
+
+**Requirements:** Windows 10/11, Python **3.10+** from python.org (with the `py` launcher), and **[Zadig](https://zadig.akeo.ie/)** for the one-time driver set-up.
+
+1. **Install dependencies:** run `windows\setup.cmd` (`pyusb==1.3.1`, `pycryptodomex==3.24.2`).
+2. **One-time driver set-up (Zadig):** when the script first switches the camera to service mode (`USB 054C:0336`), bind **`libusb-win32`** to `054C:0336` in Zadig (Options → List All Devices). Leave Mass Storage (`054C:0C02`) on its default driver.
+3. **Apply:** connect the camera (dial on **M**), run `windows\apply_10bit_1080p.cmd`, and type `YES`.
+   - It must end with **`RESULT: SUCCESS`**. The power-cycle steps are printed only then.
+4. **Reload the RTOS cache:** unplug USB, power switch **OFF 5 s → ON** (do not pull the battery). Dial **Movie** and record a test clip.
+5. **Verify** the clip in `ffprobe`, MediaInfo or your NLE (same expectations as macOS).
+6. **Restore stock:** pull the battery for 10 s, or run `windows\putback_stock.cmd`.
+
+### What `hd_comp0` changes (`patch/m3hd_comp0.c`, 24 RAM blocks)
+1. **1080p YC buffers** (`yc_mode_table`, `0x6433a2ec`): 1080p rows `b0`/`f8`/`11c` move from pool `0x295` (2.07 MB slots) to pool **`0x2d9`** (8.29 MB slots), and **`comp = 0`** (uncompressed 8-bit 4:2:2, 2 B/px).
+2. **VFX transfer** (`0x63958fa6`, `0x639590c0`): `vfx_src_fmt`/`vfx_dst_fmt` `0x04 → 0x06`.
+3. **Sequence_Movie flags** (`0x63957c5e`, `0x63957cd6`) and **all 6 `SyncAICSetter` ports** (`0`, `4`, `9`, `0xd`, `0xa`, `0xb`) set to mode 6. This is memory-arbiter bandwidth for the larger buffer.
+4. **Encoder rows** (`avc_start` / `create_ch`, 60p/30p/25p/24p 50M) set to `High 4:2:2` 10-bit coding. These are byte copies of the firmware's own native 10-bit rows 135–137. Native rows also differ in their bitrate/CPB fields, which `hd_comp0` leaves at their 8-bit values.
+
+### How one run works, and what is written outside RAM
+The patch itself is only ever written to RAM through `/dev/mem`. To run code on the camera, the launcher uses Sony's service loader, and that writes **one temporary file outside RAM**:
+
+1. The camera switches to service mode, and the launcher reads `DeviceInfo.xml`. If it isn't the `4.04` file, nothing else is sent.
+2. The launcher mounts the service work area at `/tmp/jiritsu`.
+3. It checks for leftovers from an earlier run:
+   - **`/tmp/jiritsu/libJit.so`**: if it is one of this kit's helpers (current or earlier release, matched by SHA-256), it is deleted first. If it is anything else, the run stops and leaves it alone.
+   - **An old result file:** it is saved to your PC, then deleted.
+4. The pinned helper is written to **`/tmp/jiritsu/libJit.so`** on the service work partition, which is how the camera loads it. The camera loads it once.
+5. The helper:
+   - checks the `LIRO` header;
+   - reads all 24 blocks and requires each one to be exactly stock or exactly target;
+   - writes, then reads back;
+   - writes its report to `/tmp_network/m3og_result.txt` (a RAM tmpfs), or to `/tmp/jiritsu` if that is missing.
+6. The launcher deletes `libJit.so` and then **confirms it is gone**. Next it reads and deletes the result file. Finally it always unmounts the work area and ends the service session.
+
+**If a run is interrupted** (cable pulled, PC crash), `libJit.so` may stay on the work partition.
+- The camera does **not** load it again on its own. It only runs when the service loader is told to load it.
+- The next run of this kit finds it and deletes it before doing anything else (step 3).
+- The RAM patch state is shown in that run's `before:` block list. If the camera's state is unclear, a 10 s battery pull returns RAM to stock.
+
+### Reading the result
+The helper's report starts with `m3og m3hd_comp0 level test2|putback for ILCE-7M3 4.04` and ends with `== done …`. It contains exactly one outcome line:
+
+| Outcome line | Meaning | Launcher |
+|---|---|---|
+| `DONE: … each read back; final read-back of all 0x18 blocks OK` | Every changed block was read back. Then **all** 24 blocks were read back in the target (apply) or stock (put-back) state. | `RESULT: SUCCESS` |
+| `NOTHING TO DO: …` | All blocks were already in the wanted state, so nothing was written. | `RESULT: SUCCESS` |
+| `NOT DONE: … nothing written` | A refusal (firmware identity, unexpected bytes) before any write. | `RESULT: FAILED` |
+| `NOT DONE: … every change undone and read back` | A write, read-back or the final check failed. Every block this run touched was put back to its earlier bytes, and each undo was read back. | `RESULT: FAILED` |
+| `!! UNDO INCOMPLETE` | An undo write or its read-back failed. **Pull the battery for 10 s.** | `RESULT: FAILED` |
+
+**Rollback rule:** a block is marked *before* its write, because a failed write may be partial. Rollback restores each marked block to its pre-run bytes and checks it by reading back.
+
+The launcher exits non-zero unless all of these hold:
+- the result was read;
+- the header is right;
+- the report is complete;
+- the outcome is `DONE` or `NOTHING TO DO`.
+
+The Windows/macOS scripts print the power-cycle and recording steps only on success.
+
+**Offline checks** (research tree, Unicorn emulation of the built helpers against the real `4.04` `av-cam.bin`) cover:
+- apply and put-back;
+- repeat runs;
+- a write failing at the first, second, 12th and last block;
+- a read-back mismatch;
+- a failed undo;
+- a block changed by something else during the run (caught by the final read-back);
+- refusals.
+
+They also check that the launcher's parser gives the right exit status in each case.
+
+---
+
+## Research log: what we tried
+
+All entries were tested on a real ILCE-7M3 4.04 unless marked *static*. Raw dumps, disassembly excerpts and clip analysis are in [`research/evidence/`](research/evidence/).
+
+### 1. The encoder's input format (*static*, confirmed)
+`create_imola_enc_start_param` (`0x639f12bc`) picks `InputFormat` from `(compress, chroma, depth)`:
+
+| compress | chroma | depth | InputFormat |
+|---|---|---|---|
+| 0 | 1 | 0 / 1 | 4 / **5 (10-bit uncompressed)** |
+| 0 | 0 | ignored | **6 (8-bit), where `hd_comp0` lands** |
+| 1 | – | – | 3 (stock, 8-bit AIC compressed) |
+| 2 | – | 0 / 1 | 0 / **1 (10-bit)** |
+| 3 | – | must be 1 | **2 (10-bit compressed)** |
+
+`sfmc_enc_codec_video` (`0x636898d0`) hard-wires chroma = 0 at `0x63689922` (`00 23 e3 61`, also confirmed live). Evidence: `static/dis_create_imola_enc_start_param.txt`, `static/dis_sfmc_enc_codec_video.txt`.
+
+### 2. The codec can fetch 10-bit (*static*, `vcd_firmware.bin`, MIPS)
+The frame-fetch set-up (`0x800c8480`) accepts depth 8/8 or 10/10. 10-bit sets fetch-config bit 20. Plane pitches come from the host and **bit depth never enters the size math**, so the 10-bit memory layout is fixed in hardware.
+
+### 3. Where compress/depth come from (live, *corrects an earlier claim*)
+The previous README said the encoder reads compress and depth from `pin_param_table` (`0x6461ad46`). A pin builder does copy `TBL+0x38` and a depth "curve" at `TBL+0x2c0`. But the **live stock values** are `TBL+0x38 = 00` and curve = `40` ×16. If those fed the encoder, a stock camera would be on InputFormat 6 (uncompressed), yet stock records AIC-compressed frames normally (InputFormat 3).
+- So the encoder takes compress from **`McAvcYcData+0x2f`** (`0x64356e58 + 0x3c*pin`, filled from the YC mode-table row) and depth from **`McAvcYcData+0x36`**, which nothing in `av-cam` ever writes, so it stays 0.
+- Evidence: `dumps/HD_PINDUMP_20261201T044400Z_dump.txt`, `static/dis_pin_builder.txt`.
+
+### 4. Pitches are in pixels everywhere (*static*)
+- The comp=0 producer stride, the decoder pitch (`roundup(w, 64)`) and the encoder's `input_image_info` are all in pixels.
+- No software anywhere computes a 10-bit byte layout. The hardware decides it from the depth bit (codec) and the port mode (producer).
+
+### 5. Port registers and live port modes (*static* + live, read-only)
+- The port register written by `0x639d92c8` has: `[2:0]` mode, `[6:4]` fmt, `[7]` a flag, and `[15:8]` a burst size (always 128 live, not a stride). Known modes: **4 = AIC compressed, 6 = uncompressed 8-bit 4:2:2**.
+- The encoder-feeding AIC ports are units `0x52–0x57` / `0x78–0x7d` (dispatcher `0x637760ec`).
+- A read-only snapshot of the per-unit port records ([`research/port_reg_dump`](research/port_reg_dump/)) shows them on **mode 7** (most) and **mode 4**. Camera-wide modes in use: 0, 2, 4, 5, 6, 7.
+- What 5 and 7 mean is unknown, and the records can't reveal bytes per pixel.
+- Evidence: `decoded/PORT_DUMP_20261201T0551*`, `static/dis_port_layout_and_units.txt`, `static/shadow_table_port_map.txt`.
+
+### 6. Failed: compress = 3 via the YC mode table (*static audit*, not run)
+An audit of all 35 readers of the mode-table comp copy (`ctx+0x140`) found 23 safe `!= 0` tests. But the copy also reaches the producer set-up **`0x63938454`**, which tests **`comp == 1` exactly** (`0x63938498`, `0x63938534`). Any other value gets the uncompressed pitch while the buffer is sized as compressed, so this is a DMA-overrun risk. **Do not set the mode-table comp byte to 2 or 3.** Evidence: `static/comp_audit_ctx140.txt`, `static/dis_comp_eq1_consumer.txt`.
+
+### 7. Failed: forcing InputFormat 2 at the encoder (live)
+[`research/enc_if2_test`](research/enc_if2_test/) patches only `sfmc_enc_codec_video` (`0x63689904` → `movs r3,#3`, `0x63689918` → `movs r3,#1`). The producer stays stock.
+- **Result:** the camera recorded normally (11 s, H.264 High, 50.9 Mb/s) and `ffmpeg` decodes it with **zero errors**, but the **picture is garbage**: full-frame green vertical stripes, with all 256 levels used in Y/U/V.
+- **Meaning:** InputFormat 2 is a real codec mode, but the A7 III's 8-bit AIC frames are not it. "10-bit" at the encoder without a 10-bit producer can't work.
+- Evidence: `clip/C0002_InputFormat2_frame.jpg`, `clip/C0002.*.txt`, `dumps/ENC_IF2_20261201T060434Z_test2.txt`.
+
+### 8. Not run: InputFormat 5 (chroma = 1 + depth = 1 on `hd_comp0`)
+It has the same producer problem: the only uncompressed producer writes 8-bit 4:2:2 (2 B/px), so the codec would misread it.
+
+### 9. Practical notes
+- A background "arm now, collect later" dump doesn't work on this body. After a service session USB only comes back after a restart, and the restart wipes `/tmp_network`. Use single in-session snapshots instead (set the dial first, then run).
+- `yc_mode_table` is `.bss` and can be rebuilt on standby/USB transitions, so apply patches with the dial on **M**, right before recording.
+
+---
+
+## What's possible / what to do next
+
+1. **Identify port modes 5 and 7** (*static*). Find the buffer-size code next to each place that sets them. A size of about 2.5 or 4 bytes per pixel would be the first real 10-bit producer lead. About 2.0 rules them out.
+2. **Close the call chain into `sfmc_enc_codec_video`** (*static*, from `0x63c4724c` upward) to settle the `McAvcYcData` path conclusively.
+3. **Recording-time port snapshot.** It needs a way to keep data across the restart, which isn't solved yet.
+4. **Cleaner encoder rows.** Steer the row selector to the native 10-bit rows 135–137 instead of copying 6 bytes, so bitrate/CPB fields match. Doesn't change input depth, but is more correct.
+5. **4K comp=0** stays blocked by pool size unless a larger pool or strip-based approach is found.
+
+Contributions are very welcome, especially static analysis of points 1 and 2.
+
+---
+
+## Research tools (for proof and reproduction)
+
+| Path | What | Writes to camera? |
+|---|---|---|
+| [`research/port_reg_dump/`](research/port_reg_dump/) | One in-session snapshot of the port shadow tables, `McAvcYcData` and the per-unit port records, plus `decode_ports.py` | **No** (`/dev/mem` opened read-only) |
+| [`research/enc_if2_test/`](research/enc_if2_test/) | Encoder-only InputFormat 2 probe (`apply`/`putback`), `verify_patch.py` | **Yes**, 2 RAM code blocks. **Expected result: garbage picture.** Research only. |
+| [`research/tools/inputfmt_trace/`](research/tools/inputfmt_trace/) | capstone helpers used for the static findings. Set `AVCAM_BIN` to your own `av-cam.bin` (not included). | No (offline) |
+| [`research/scripts/analyze_clip_levels.py`](research/scripts/analyze_clip_levels.py) | Clip level and step analysis (`ffmpeg`/`ffprobe`) | No (offline) |
+| [`research/evidence/`](research/evidence/) | Raw dump results, decoded dumps, disassembly excerpts, clip analysis | – |
+
+Run them with the venv from `macos/setup.command` (Windows: `windows\.venv\Scripts\python`):
+```bash
+sudo macos/.venv/bin/python -I -B research/port_reg_dump/run_port_dump.py snap --go --firmware-shown 4.04
+```
+```bash
+python3 -I research/port_reg_dump/decode_ports.py <result>/m3og_result.txt
+```
+- Add `--dry-run` instead of `--go` to see exactly what would be sent, with no camera needed.
+- The helpers rebuild byte-identically with `ziglang` 0.17.1 (`PYTHON=<python with ziglang> research/port_reg_dump/build.sh`).
+
+---
+
+## Repository contents
+
+- `patch/`: the working `hd_comp0` patch (source, build script, SHA-256-pinned helpers, launcher).
+- `macos/`, `windows/`: set-up scripts, one-click launchers, and the minimal `CT1`/`K2`/`sony-pmca-re` USB runner.
+- `research/`: the research tools, evidence and static-analysis helpers described above.
+
+## Community testing
+
+This is an **open research repository**. If you have an A7 III on firmware 4.04, test it, compare against stock 8-bit, and open an Issue or Discussion with your original clips, `ffprobe`/grading results and findings. Corrections to anything above are just as welcome.
