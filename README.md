@@ -110,8 +110,19 @@ Live camera recordings (`ffprobe`: `H.264 High 4:2:2`, `yuv422p10le`, `bits_per_
 - **`24p 50M` (smooth wall, S-Log3 / PP8):** `Y mod 4 = [73758, 74412, 74013, 74046]`
 - **`60p 50M` (S-Log3 / PP8):** `Y mod 4 = [587686, 520559, 457113, 508242]`
 
+> [!IMPORTANT]
+> **Latest Static Firmware Trace Finding (`av-cam.bin`, `create_imola_enc_start_param` @ `0x639f12bc`):**
+> `sfmc_enc_codec_video` (`0x636898d0`) **hardwires `input_image_chroma = 0`** at `0x63689922` (`00 23 e3 61`), and reads `input_image_compress` (`0x6461ad7e`) and `input_image_bit_depth` (`0x6461b006 + class*4`) from the boot-built `pin_param_table` (`0x6461ad46`).  
+> With `compress = 0` and `chroma = 0`, `create_imola_enc_start_param` always selects **`InputFormat = 6`**, where **`input_image_bit_depth` is ignored and the encoder reads the input buffer as 8-bit**.
+>
+> **Next steps under active test:**
+> 1. **Dump `pin_param_table` (`0x6461ad46`)** in-session after recording to read the stock `compress` byte, mode→class map, and `depth` curve.
+> 2. **Test `InputFormat = 2` (`compress = 3`, `depth = 1`):** Compressed 10-bit YC (the firmware's own `compress == 3` branch *requires* `depth == 1`, needs no code patch, and could potentially work at both 1080p and 4K).
+> 3. **Test `InputFormat = 5` (`compress = 0`, `chroma = 1`, `depth = 1`):** Uncompressed 10-bit 4:2:2 on `hd_comp0` by patching `0x63689922` (`00 23 e3 61` → `01 23 e3 61`) alongside `pin_param_table`.
+> 4. **Live `YC` DRAM snapshot & `100 Mbps` / 6K-oversampled `1080p` experiments.**
+
 > [!NOTE]
-> **Caveat on `mode=6` packing and `Y mod 4`:** Lossy H.264 10-bit encoding (`High 4:2:2`) can populate all four `Y mod 4` bins even from an 8-bit source, and we have not yet dumped a live `YC` DRAM buffer in `mode=6` to confirm its exact pixel packing (8-bit 4:2:2 is `2.0 B/px` = `4.15 MB`; packed 10-bit 4:2:2 is `2.5 B/px` = `5.18 MB`; padded 10-bit is up to `8.29 MB` — all of which fit in pool `0x2d9`'s `8.29 MB` slots). Confirming true upstream 10-bit precision vs. `comp=1` `avc422` requires a live `YC` DRAM dump or a locked-off `comp=1 avc422` vs. `comp=0 mode=6` gradient A/B test.
+> **Caveat on `mode=6` packing and `Y mod 4`:** Lossy H.264 10-bit encoding (`High 4:2:2`) can populate all four `Y mod 4` bins even from an 8-bit source, and we have not yet dumped a live `YC` DRAM buffer in `mode=6` to confirm its exact pixel packing.
 
 ---
 
