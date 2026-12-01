@@ -1,0 +1,121 @@
+# pin builder (FUN_63d48764 body): pin[0x2f]=TBL[0x38], pin[0x36]=interp(TBL+0x2c0+cls*4)
+63994f00: 0b2a       cmp      r2, #0xb
+63994f02: 07d1       bne      #0x63994f14
+63994f04: dff88829   ldr.w    r2, [pc, #0x988]   ; =0x3edc
+63994f08: 59f80220   ldr.w    r2, [sb, r2]
+63994f0c: 02f54452   add.w    r2, r2, #0x3100
+63994f10: 82f85630   strb.w   r3, [r2, #0x56]
+63994f14: dff87c29   ldr.w    r2, [pc, #0x97c]   ; =0x1c64
+63994f18: 59f80250   ldr.w    r5, [sb, r2]
+63994f1c: eb18       adds     r3, r5, r3
+63994f1e: 1e7c       ldrb     r6, [r3, #0x10]
+63994f20: 19b9       cbnz     r1, #0x63994f2a
+63994f22: 9af81f30   ldrb.w   r3, [sl, #0x1f]
+63994f26: 0b2b       cmp      r3, #0xb
+63994f28: 07d1       bne      #0x63994f3a
+63994f2a: dff86439   ldr.w    r3, [pc, #0x964]   ; =0x3edc
+63994f2e: 59f80330   ldr.w    r3, [sb, r3]
+63994f32: 03f54453   add.w    r3, r3, #0x3100
+63994f36: 83f85760   strb.w   r6, [r3, #0x57]
+63994f3a: 95f83830   ldrb.w   r3, [r5, #0x38]
+63994f3e: 032e       cmp      r6, #3
+63994f40: 28bf       it       hs
+63994f42: 0326       movhs    r6, #3
+63994f44: 03a8       add      r0, sp, #0xc
+63994f46: 0421       movs     r1, #4
+63994f48: 84f82f30   strb.w   r3, [r4, #0x2f]
+63994f4c: 95f83930   ldrb.w   r3, [r5, #0x39]
+63994f50: 84f83030   strb.w   r3, [r4, #0x30]
+63994f54: 06f5c873   add.w    r3, r6, #0x190
+63994f58: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63994f5c: 2387       strh     r3, [r4, #0x38]
+63994f5e: 06f5ca73   add.w    r3, r6, #0x194
+63994f62: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63994f66: 6387       strh     r3, [r4, #0x3a]
+63994f68: 95f83a30   ldrb.w   r3, [r5, #0x3a]
+63994f6c: 84f83c30   strb.w   r3, [r4, #0x3c]
+63994f70: 95f83b30   ldrb.w   r3, [r5, #0x3b]
+63994f74: 84f83d30   strb.w   r3, [r4, #0x3d]
+63994f78: 06f5cc73   add.w    r3, r6, #0x198
+63994f7c: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63994f80: a4f84430   strh.w   r3, [r4, #0x44]
+63994f84: 06f5ce73   add.w    r3, r6, #0x19c
+63994f88: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63994f8c: a4f84630   strh.w   r3, [r4, #0x46]
+63994f90: b1f396fd   bl       #0x63d46ac0
+63994f94: b8f83620   ldrh.w   r2, [r8, #0x36]
+63994f98: 1fb9       cbnz     r7, #0x63994fa2
+63994f9a: 03a8       add      r0, sp, #0xc
+63994f9c: 05f12001   add.w    r1, r5, #0x20
+63994fa0: 06e0       b        #0x63994fb0
+63994fa2: 012f       cmp      r7, #1
+63994fa4: 03a8       add      r0, sp, #0xc
+63994fa6: 0cbf       ite      eq
+63994fa8: 05f12801   addeq.w  r1, r5, #0x28
+63994fac: 05f13001   addne.w  r1, r5, #0x30
+63994fb0: b1f38efd   bl       #0x63d46ad0
+63994fb4: 06f1a401   add.w    r1, r6, #0xa4
+63994fb8: 03a8       add      r0, sp, #0xc
+63994fba: 05eb8101   add.w    r1, r5, r1, lsl #2
+63994fbe: d7f70ffd   bl       #0x6396c9e0
+63994fc2: 06f1a001   add.w    r1, r6, #0xa0
+63994fc6: 05eb8101   add.w    r1, r5, r1, lsl #2
+63994fca: 84f83100   strb.w   r0, [r4, #0x31]
+63994fce: 03a8       add      r0, sp, #0xc
+63994fd0: d7f706fd   bl       #0x6396c9e0
+63994fd4: 06f15401   add.w    r1, r6, #0x54
+63994fd8: 05ebc101   add.w    r1, r5, r1, lsl #3
+63994fdc: 84f83200   strb.w   r0, [r4, #0x32]
+63994fe0: 03a8       add      r0, sp, #0xc
+63994fe2: d7f74dfd   bl       #0x6396ca80
+63994fe6: 06f1b001   add.w    r1, r6, #0xb0
+63994fea: 05eb8101   add.w    r1, r5, r1, lsl #2
+63994fee: a086       strh     r0, [r4, #0x34]
+63994ff0: 03a8       add      r0, sp, #0xc
+63994ff2: d7f7f5fc   bl       #0x6396c9e0
+63994ff6: 06f1b801   add.w    r1, r6, #0xb8
+63994ffa: 05eb8101   add.w    r1, r5, r1, lsl #2
+63994ffe: 84f83600   strb.w   r0, [r4, #0x36]
+63995002: 03a8       add      r0, sp, #0xc
+63995004: d7f7ecfc   bl       #0x6396c9e0
+63995008: 06f1b401   add.w    r1, r6, #0xb4
+6399500c: 05eb8101   add.w    r1, r5, r1, lsl #2
+63995010: 84f83e00   strb.w   r0, [r4, #0x3e]
+63995014: 03a8       add      r0, sp, #0xc
+63995016: d7f7e3fc   bl       #0x6396c9e0
+6399501a: 06f15e01   add.w    r1, r6, #0x5e
+6399501e: 05ebc101   add.w    r1, r5, r1, lsl #3
+63995022: 84f83f00   strb.w   r0, [r4, #0x3f]
+63995026: 03a8       add      r0, sp, #0xc
+63995028: d7f72afd   bl       #0x6396ca80
+6399502c: 06f1c401   add.w    r1, r6, #0xc4
+63995030: 05eb8101   add.w    r1, r5, r1, lsl #2
+63995034: a4f84000   strh.w   r0, [r4, #0x40]
+63995038: 03a8       add      r0, sp, #0xc
+6399503a: d7f7d1fc   bl       #0x6396c9e0
+6399503e: 06f5d073   add.w    r3, r6, #0x1a0
+63995042: 84f84200   strb.w   r0, [r4, #0x42]
+63995046: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+6399504a: a4f84830   strh.w   r3, [r4, #0x48]
+6399504e: 06f5d273   add.w    r3, r6, #0x1a4
+63995052: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63995056: a4f84a30   strh.w   r3, [r4, #0x4a]
+6399505a: 06f5d473   add.w    r3, r6, #0x1a8
+6399505e: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63995062: a4f84c30   strh.w   r3, [r4, #0x4c]
+63995066: 06f5d673   add.w    r3, r6, #0x1ac
+6399506a: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+6399506e: a4f84e30   strh.w   r3, [r4, #0x4e]
+63995072: 06f5d873   add.w    r3, r6, #0x1b0
+63995076: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+6399507a: a4f85030   strh.w   r3, [r4, #0x50]
+6399507e: 06f5da73   add.w    r3, r6, #0x1b4
+63995082: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63995086: a4f85230   strh.w   r3, [r4, #0x52]
+6399508a: 06f5dc73   add.w    r3, r6, #0x1b8
+6399508e: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+63995092: a4f85430   strh.w   r3, [r4, #0x54]
+63995096: 06f5de73   add.w    r3, r6, #0x1bc
+6399509a: 35f81330   ldrh.w   r3, [r5, r3, lsl #1]
+6399509e: a4f85630   strh.w   r3, [r4, #0x56]
+639950a2: 06f5e073   add.w    r3, r6, #0x1c0

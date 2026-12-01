@@ -1,0 +1,5 @@
+=== C0002.MP4 ===
+  stream: h264 (High), 1920x1080 @ 24000/1001, pix_fmt=yuvj420p, decoded=3f as yuv420p
+  Y: unique=256/256 | 8-bit step==1: 7.43% (10-bit fine 1..3 = 0.00%)
+  U: unique=256/256 | 8-bit step==1: 5.11% (10-bit fine 1..3 = 0.00%)
+  V: unique=256/256 | 8-bit step==1: 4.87% (10-bit fine 1..3 = 0.00%)

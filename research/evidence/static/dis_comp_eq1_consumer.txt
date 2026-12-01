@@ -1,0 +1,188 @@
+# producer set-up 0x63938454: tests comp == 1 exactly (0x63938498, 0x63938534)
+63938454: 2de9f74f   push.w   {r0, r1, r2, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+63938458: 9946       mov      sb, r3
+6393845a: 0d9b       ldr      r3, [sp, #0x34]
+6393845c: 0d46       mov      r5, r1
+6393845e: dff878c1   ldr.w    ip, [pc, #0x178]   ; =0xa1d0da
+63938462: 0e46       mov      r6, r1
+63938464: 8246       mov      sl, r0
+63938466: 1746       mov      r7, r2
+63938468: 0193       str      r3, [sp, #4]
+6393846a: fc44       add      ip, pc
+6393846c: 55f80c3b   ldr      r3, [r5], #0xc
+63938470: 6446       mov      r4, ip
+63938472: ddf830b0   ldr.w    fp, [sp, #0x30]
+63938476: 44f8043b   str      r3, [r4], #4
+6393847a: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+6393847c: 0fc4       stm      r4!, {r0, r1, r2, r3}
+6393847e: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+63938480: 0fc4       stm      r4!, {r0, r1, r2, r3}
+63938482: 2b68       ldr      r3, [r5]
+63938484: 7568       ldr      r5, [r6, #4]
+63938486: 022d       cmp      r5, #2
+63938488: 2360       str      r3, [r4]
+6393848a: 03d1       bne      #0x63938494
+6393848c: 3b88       ldrh     r3, [r7]
+6393848e: acf82830   strh.w   r3, [ip, #0x28]
+63938492: 0be0       b        #0x639384ac
+63938494: 336b       ldr      r3, [r6, #0x30]
+63938496: 3888       ldrh     r0, [r7]
+63938498: 012b       cmp      r3, #1
+6393849a: 02d1       bne      #0x639384a2
+6393849c: 04f048f0   bl       #0x63d3c530
+639384a0: 01e0       b        #0x639384a6
+639384a2: 09f0a0f7   bl       #0x63d423e6
+639384a6: 4d4b       ldr      r3, [pc, #0x134]   ; =0xa1d09c
+639384a8: 7b44       add      r3, pc
+639384aa: 1885       strh     r0, [r3, #0x28]
+639384ac: 4c4c       ldr      r4, [pc, #0x130]   ; =0xa1d090
+639384ae: 0023       movs     r3, #0
+639384b0: b7f80280   ldrh.w   r8, [r7, #2]
+639384b4: 7c44       add      r4, pc
+639384b6: 04f1500c   add.w    ip, r4, #0x50
+639384ba: e385       strh     r3, [r4, #0x2e]
+639384bc: a385       strh     r3, [r4, #0x2c]
+639384be: 3b88       ldrh     r3, [r7]
+639384c0: a4f82a80   strh.w   r8, [r4, #0x2a]
+639384c4: 2386       strh     r3, [r4, #0x30]
+639384c6: 7b88       ldrh     r3, [r7, #2]
+639384c8: 6386       strh     r3, [r4, #0x32]
+639384ca: 0023       movs     r3, #0
+639384cc: e386       strh     r3, [r4, #0x36]
+639384ce: a386       strh     r3, [r4, #0x34]
+639384d0: 3b88       ldrh     r3, [r7]
+639384d2: 2387       strh     r3, [r4, #0x38]
+639384d4: 7b88       ldrh     r3, [r7, #2]
+639384d6: c4f84090   str.w    sb, [r4, #0x40]
+639384da: 6387       strh     r3, [r4, #0x3a]
+639384dc: 0023       movs     r3, #0
+639384de: a387       strh     r3, [r4, #0x3c]
+639384e0: e387       strh     r3, [r4, #0x3e]
+639384e2: 336b       ldr      r3, [r6, #0x30]
+639384e4: a564       str      r5, [r4, #0x48]
+639384e6: 251d       adds     r5, r4, #4
+639384e8: 6364       str      r3, [r4, #0x44]
+639384ea: b368       ldr      r3, [r6, #8]
+639384ec: e364       str      r3, [r4, #0x4c]
+639384ee: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+639384f0: ace80f00   stm.w    ip!, {r0, r1, r2, r3}
+639384f4: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+639384f6: ace80f00   stm.w    ip!, {r0, r1, r2, r3}
+639384fa: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+639384fc: ace80f00   stm.w    ip!, {r0, r1, r2, r3}
+63938500: 95e80300   ldm.w    r5, {r0, r1}
+63938504: 06f13c05   add.w    r5, r6, #0x3c
+63938508: 8ce80300   stm.w    ip, {r0, r1}
+6393850c: 04f1500c   add.w    ip, r4, #0x50
+63938510: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+63938512: ace80f00   stm.w    ip!, {r0, r1, r2, r3}
+63938516: 0fcd       ldm      r5!, {r0, r1, r2, r3}
+63938518: ace80f00   stm.w    ip!, {r0, r1, r2, r3}
+6393851c: 2b68       ldr      r3, [r5]
+6393851e: 756b       ldr      r5, [r6, #0x34]
+63938520: 022d       cmp      r5, #2
+63938522: ccf80030   str.w    r3, [ip]
+63938526: 03d1       bne      #0x63938530
+63938528: 3f88       ldrh     r7, [r7]
+6393852a: a4f87470   strh.w   r7, [r4, #0x74]
+6393852e: 0ce0       b        #0x6393854a
+63938530: 336e       ldr      r3, [r6, #0x60]
+63938532: 3888       ldrh     r0, [r7]
+63938534: 012b       cmp      r3, #1
+63938536: 02d1       bne      #0x6393853e
+63938538: 03f0faf7   bl       #0x63d3c530
+6393853c: 01e0       b        #0x63938542
+6393853e: 09f052f7   bl       #0x63d423e6
+63938542: 284b       ldr      r3, [pc, #0xa0]   ; =0xa1d000
+63938544: 7b44       add      r3, pc
+63938546: a3f87400   strh.w   r0, [r3, #0x74]
+6393854a: 274b       ldr      r3, [pc, #0x9c]   ; =0xa1cff6
+6393854c: 306e       ldr      r0, [r6, #0x60]
+6393854e: 7b44       add      r3, pc
+63938550: da6b       ldr      r2, [r3, #0x3c]
+63938552: c3f88c90   str.w    sb, [r3, #0x8c]
+63938556: c3f89000   str.w    r0, [r3, #0x90]
+6393855a: c3f88820   str.w    r2, [r3, #0x88]
+6393855e: b26b       ldr      r2, [r6, #0x38]
+63938560: c3f89450   str.w    r5, [r3, #0x94]
+63938564: c3f89820   str.w    r2, [r3, #0x98]
+63938568: 0022       movs     r2, #0
+6393856a: 022d       cmp      r5, #2
+6393856c: c3f89c20   str.w    r2, [r3, #0x9c]
+63938570: 1dd0       beq      #0x639385ae
+63938572: 1c6d       ldr      r4, [r3, #0x50]
+63938574: 1146       mov      r1, r2
+63938576: 1346       mov      r3, r2
+63938578: 07e0       b        #0x6393858a
+6393857a: 1c4a       ldr      r2, [pc, #0x70]   ; =0xa1cfc8
+6393857c: 7a44       add      r2, pc
+6393857e: 02ebc302   add.w    r2, r2, r3, lsl #3
+63938582: 0133       adds     r3, #1
+63938584: 926d       ldr      r2, [r2, #0x58]
+
+# 0x63d42486 (identity) and 0x63d42b14 (buffer size, comp != 0)
+63d42486: 7047       bx       lr
+63d42b14: 10b5       push     {r4, lr}
+63d42b16: 0c46       mov      r4, r1
+63d42b18: 22b1       cbz      r2, #0x63d42b24
+63d42b1a: 4021       movs     r1, #0x40
+63d42b1c: 87f7e4fb   bl       #0x63cca2e8
+63d42b20: 6043       muls     r0, r4, r0
+63d42b22: 10bd       pop      {r4, pc}
+63d42b24: 4300       lsls     r3, r0, #1
+63d42b26: 01fb03f0   mul      r0, r1, r3
+63d42b2a: 10bd       pop      {r4, pc}
+63d42b2c: 0022       movs     r2, #0
+63d42b2e: 93f4e7b1   b.w      #0x635d5f00
+
+# 0x6393da1e..: ctx+0x82c copied into the param block passed to 0x63938454
+6393d9fc: 0838       subs     r0, #8
+6393d9fe: 09a9       add      r1, sp, #0x24
+6393da00: 0a90       str      r0, [sp, #0x28]
+6393da02: 04f5a772   add.w    r2, r4, #0x14e
+6393da06: 0b90       str      r0, [sp, #0x2c]
+6393da08: 0c93       str      r3, [sp, #0x30]
+6393da0a: d5f80c38   ldr.w    r3, [r5, #0x80c]
+6393da0e: 1690       str      r0, [sp, #0x58]
+6393da10: 1790       str      r0, [sp, #0x5c]
+6393da12: 0d93       str      r3, [sp, #0x34]
+6393da14: d5f81038   ldr.w    r3, [r5, #0x810]
+6393da18: 2290       str      r0, [sp, #0x88]
+6393da1a: 3390       str      r0, [sp, #0xcc]
+6393da1c: 0e93       str      r3, [sp, #0x38]
+6393da1e: d5f82c38   ldr.w    r3, [r5, #0x82c]
+6393da22: d4f8440d   ldr.w    r0, [r4, #0xd44]
+6393da26: 1593       str      r3, [sp, #0x54]
+6393da28: d4f80838   ldr.w    r3, [r4, #0x808]
+6393da2c: 1893       str      r3, [sp, #0x60]
+6393da2e: d4f80c38   ldr.w    r3, [r4, #0x80c]
+6393da32: 1993       str      r3, [sp, #0x64]
+6393da34: d4f81038   ldr.w    r3, [r4, #0x810]
+6393da38: 1a93       str      r3, [sp, #0x68]
+6393da3a: d4f82c38   ldr.w    r3, [r4, #0x82c]
+6393da3e: 2193       str      r3, [sp, #0x84]
+6393da40: 104b       ldr      r3, [pc, #0x40]   ; =0x8040
+6393da42: f358       ldr      r3, [r6, r3]
+6393da44: 0093       str      r3, [sp]
+6393da46: 33ab       add      r3, sp, #0xcc
+6393da48: 0193       str      r3, [sp, #4]
+6393da4a: d4f8d83c   ldr.w    r3, [r4, #0xcd8]
+6393da4e: faf701fd   bl       #0x63938454
+6393da52: 04e0       b        #0x6393da5e
+6393da54: f4f7ccfa   bl       #0x63931ff0
+6393da58: 2146       mov      r1, r4
+6393da5a: 03f06bf1   bl       #0x63d40d34
+6393da5e: 35b0       add      sp, #0xd4
+6393da60: bde8f08f   pop.w    {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+6393da64: 3a60       str      r2, [r7]
+6393da66: e100       lsls     r1, r4, #3
+6393da68: fa59       ldr      r2, [r7, r7]
+6393da6a: 5c00       lsls     r4, r3, #1
+6393da6c: 6cf55d00   sbc      r0, ip, #0xdd0000
+6393da70: f849       ldr      r1, [pc, #0x3e0]   ; =0xe892003a
+6393da72: 0000       movs     r0, r0
+6393da74: a4f55d00   sub.w    r0, r4, #0xdd0000
+6393da78: 51f55d00   adcs     r0, r1, #0xdd0000
+6393da7c: c058       ldr      r0, [r0, r3]
+6393da7e: 5c00       lsls     r4, r3, #1
+6393da80: 32f45d00   bics     r0, r2, #0xdd0000

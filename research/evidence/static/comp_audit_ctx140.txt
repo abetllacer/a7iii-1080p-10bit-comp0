@@ -1,0 +1,35 @@
+63939fe0 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6393a2c8 ldrb.w sb, [r4, #0x140]             -> cmp #0
+6393a934 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6393ac3a ldrb.w r8, [r4, #0x140]             -> cmp #0
+6393b4e4 ldrb.w sl, [r4, #0x140]             -> cmp #0
+6393b5dc ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6393bf26 ldrb.w r8, [r4, #0x140]             -> cmp #0
+6393c022 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6393d982 ldrb.w r2, [r5, #0x140]             -> arg ['r2'] to #0x63d42b14
+6393f94a ldrb.w r2, [r4, #0x140]             -> cmp #0
+639413d6 ldrb.w r8, [r4, #0x140]             -> cmp #0
+63941512 ldrb.w sb, [r4, #0x140]             -> cmp #0
+63941ac6 ldrb.w r6, [r4, #0x140]             -> cmp #0
+63941c46 ldrb.w r2, [r4, #0x140]             -> arg ['r2'] to #0x63d42b14
+63943174 ldrb.w r2, [r4, #0x140]             -> cmp #0
+639432ea ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63943362 ldrb.w r2, [r4, #0x140]             -> arg ['r2'] to #0x63d42b14
+63944bfa ldrb.w r3, [r4, #0x140]             -> cmp #0
+63944d2e ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63945612 ldrb.w r3, [r4, #0x140]             -> cmp #0
+63945738 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63946614 ldrb.w r7, [r4, #0x140]             -> cmp #0
+6394677c ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+639469a0 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63946ffa ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6394709c ldrb.w r2, [r4, #0x140]             -> arg ['r2'] to #0x63d42b14
+6394806a ldrb.w sb, [r4, #0x140]             -> cmp #0
+639482b8 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63948b86 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+63948c16 ldrb.w r2, [r4, #0x140]             -> arg ['r2'] to #0x63d42b14
+63949176 ldrb.w r8, [r5, #0x140]             -> cmp #0
+63949d0c ldrb.w sb, [r4, #0x140]             -> cmp #0
+63949ea6 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6394a092 ldrb.w r0, [r4, #0x140]             -> arg ['r0'] to #0x63d42486
+6394a32a ldrb.w r8, [r4, #0x140]             -> cmp #0

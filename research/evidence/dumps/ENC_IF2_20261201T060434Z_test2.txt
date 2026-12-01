@@ -1,0 +1,15 @@
+m3enc_if2 level apply for ILCE-7M3 4.04
+euid 0x00000000 pid 0x000000a3
+LIRO header matches ILCE-7M3 4.04
+before:
+  enc_compress_eq3 @ 0x63689904 = 91f82f30 (STOCK)
+  enc_depth_eq1 @ 0x63689918 = 91f83630 (STOCK)
+after:
+  enc_compress_eq3 @ 0x63689904 = 032300bf (TARGET)
+  enc_depth_eq1 @ 0x63689918 = 012300bf (TARGET)
+  ctx chroma_insn(00 23 e3 61) @ 0x63689920 = 63610023
+  ctx McAvcYcData0+0x2f(comp) @ 0x64356e87 = 01010102
+  ctx McAvcYcData0+0x36(depth) @ 0x64356e8e = 00006200
+  ctx yc_row_1080_comp @ 0x6433a3b0 = 01000000
+Outcome: DONE
+== done, bytes before this line: 0x00000242

@@ -1,0 +1,216 @@
+### dumps/PORT_DUMP_20261201T054436Z_dump.txt
+-- baseline (Stills, at arm) port_shadow @ 0x6439d800 (1024 bytes)
+  0x6439d800 0xe8536550 mode=0 fmt=5 flag=0 stride=3232 u12=2131 f4=2 f2=1 f5=1  [NEW mode]
+  0x6439d804 0x2bb0ccda mode=10 fmt=5 flag=1 stride=6528 u12=2992 f4=2 f2=0 f5=0  [NEW mode]
+  0x6439d808 0x0000b5c2 mode=2 fmt=4 flag=1 stride=5792 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d810 0xbdf77913 mode=3 fmt=1 flag=0 stride=3872 u12=3575 f4=3 f2=0 f5=1  [NEW mode]
+  0x6439d814 0xa8477725 mode=5 fmt=2 flag=0 stride=3808 u12=2119 f4=2 f2=0 f5=1  [NEW mode]
+  0x6439d818 0xe2a0f50b mode=11 fmt=0 flag=0 stride=7840 u12=672 f4=2 f2=1 f5=1  [NEW mode]
+  0x6439d81c 0xd9aa14f1 mode=1 fmt=7 flag=1 stride=640 u12=2474 f4=1 f2=1 f5=1  [NEW mode]
+  0x6439d820 0x9b26e561 mode=1 fmt=6 flag=0 stride=7328 u12=2854 f4=1 f2=0 f5=1  [NEW mode]
+  0x6439d824 0x00000004 mode=4 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [AIC compressed]
+  0x6439d838 0x63d836b7 mode=7 fmt=3 flag=1 stride=1728 u12=984 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d83c 0x63a94c11 mode=1 fmt=1 flag=0 stride=2432 u12=937 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d840 0x63a94d2d mode=13 fmt=2 flag=0 stride=2464 u12=937 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d844 0x63a94ced mode=13 fmt=6 flag=1 stride=2432 u12=937 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d848 0x63a94d79 mode=9 fmt=7 flag=0 stride=2464 u12=937 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d84c 0x63a94c55 mode=5 fmt=5 flag=0 stride=2432 u12=937 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d850 0x9f8fc3cd mode=13 fmt=4 flag=1 stride=6240 u12=3983 f4=1 f2=0 f5=1  [NEW mode]
+  0x6439d854 0x6bc03eeb mode=11 fmt=6 flag=1 stride=1984 u12=3008 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d858 0xc27e97af mode=15 fmt=2 flag=1 stride=4832 u12=638 f4=0 f2=1 f5=1  [NEW mode]
+  0x6439d85c 0xe8536550 mode=0 fmt=5 flag=0 stride=3232 u12=2131 f4=2 f2=1 f5=1  [NEW mode]
+  0x6439d860 0x2bb0ccda mode=10 fmt=5 flag=1 stride=6528 u12=2992 f4=2 f2=0 f5=0  [NEW mode]
+  0x6439d864 0x00000002 mode=2 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d86c 0x64722178 mode=8 fmt=7 flag=0 stride=1056 u12=1138 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d870 0x63d836c5 mode=5 fmt=4 flag=1 stride=1728 u12=984 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d874 0x6439d838 mode=8 fmt=3 flag=0 stride=6912 u12=1081 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439d878 0x00000004 mode=4 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [AIC compressed]
+  0x6439d87c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d880 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d884 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d888 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d88c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d890 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d894 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d898 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d89c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8a0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8a4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8a8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8ac 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8b0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8b4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8b8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8bc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8c0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8c4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8c8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8cc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8d0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8d4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8d8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8dc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8e0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8e4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8e8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8ec 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8f0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8f4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8f8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d8fc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d900 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d904 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d908 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d90c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d910 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d914 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d918 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d91c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d920 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d924 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d928 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d92c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d930 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d934 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d938 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d93c 0x00000472 mode=2 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d940 0x00000472 mode=2 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d944 0x00000472 mode=2 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d948 0x00000472 mode=2 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d94c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d950 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d954 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d958 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d95c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d960 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d964 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d968 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d970 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d974 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d978 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d97c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d980 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d984 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d988 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d98c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d994 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d998 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d99c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9a0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9a4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9a8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9ac 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9b0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9b8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9bc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9c0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9c4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9c8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9cc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9d0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9d4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9dc 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9e0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9e4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9e8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9ec 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9f0 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9f4 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439d9f8 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da00 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da04 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da08 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da0c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da10 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da14 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da18 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da1c 0x00000477 mode=7 fmt=7 flag=0 stride=128 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da20 0x04000102 mode=2 fmt=0 flag=0 stride=32 u12=1024 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da24 0x00000116 mode=6 fmt=1 flag=0 stride=32 u12=0 f4=0 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439da5c 0xff000000 mode=0 fmt=0 flag=0 stride=0 u12=3840 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439da60 0x60ae6760 mode=0 fmt=6 flag=0 stride=3296 u12=174 f4=2 f2=1 f5=0  [NEW mode]
+  0x6439da68 0x00920111 mode=1 fmt=1 flag=0 stride=32 u12=146 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da6c 0x00000003 mode=3 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da70 0x00000004 mode=4 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [AIC compressed]
+  0x6439da74 0x00000002 mode=2 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da78 0x041f0001 mode=1 fmt=0 flag=0 stride=0 u12=1055 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da7c 0x00000001 mode=1 fmt=0 flag=0 stride=0 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da84 0x00000200 mode=0 fmt=0 flag=0 stride=64 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da88 0x00000275 mode=5 fmt=7 flag=0 stride=64 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da8c 0x00100000 mode=0 fmt=0 flag=0 stride=0 u12=16 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da90 0x00000303 mode=3 fmt=0 flag=0 stride=96 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da94 0x00001000 mode=0 fmt=0 flag=0 stride=512 u12=0 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439da98 0x001c3b00 mode=0 fmt=0 flag=0 stride=1888 u12=28 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439daa0 0xffffffff mode=15 fmt=7 flag=1 stride=8160 u12=4095 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439daa8 0xffffffff mode=15 fmt=7 flag=1 stride=8160 u12=4095 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439dab0 0xffffffff mode=15 fmt=7 flag=1 stride=8160 u12=4095 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439dab8 0xffffffff mode=15 fmt=7 flag=1 stride=8160 u12=4095 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439dac0 0xffffffff mode=15 fmt=7 flag=1 stride=8160 u12=4095 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439dac4 0x043c1002 mode=2 fmt=0 flag=0 stride=512 u12=1084 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439dac8 0x001c4000 mode=0 fmt=0 flag=0 stride=2048 u12=28 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439db00 0xff000000 mode=0 fmt=0 flag=0 stride=0 u12=3840 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439db04 0x043c1102 mode=2 fmt=0 flag=0 stride=544 u12=1084 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439db08 0x001c4000 mode=0 fmt=0 flag=0 stride=2048 u12=28 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439db40 0xff000000 mode=0 fmt=0 flag=0 stride=0 u12=3840 f4=3 f2=1 f5=1  [NEW mode]
+  0x6439db44 0x5f304153 mode=3 fmt=5 flag=0 stride=2080 u12=3888 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db48 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db4c 0x5f364153 mode=3 fmt=5 flag=0 stride=2080 u12=3894 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db50 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db54 0x5f314153 mode=3 fmt=5 flag=0 stride=2080 u12=3889 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db58 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db5c 0x5f364153 mode=3 fmt=5 flag=0 stride=2080 u12=3894 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db60 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db64 0x0093602a mode=10 fmt=2 flag=0 stride=3072 u12=147 f4=0 f2=0 f5=0  [NEW mode]
+  0x6439db68 0x31414d5a mode=10 fmt=5 flag=0 stride=2464 u12=321 f4=3 f2=0 f5=0  [NEW mode]
+  0x6439db6c 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db70 0x5f364153 mode=3 fmt=5 flag=0 stride=2080 u12=3894 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db74 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db78 0x30414d5a mode=10 fmt=5 flag=0 stride=2464 u12=65 f4=3 f2=0 f5=0  [NEW mode]
+  0x6439db7c 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db80 0x5f364153 mode=3 fmt=5 flag=0 stride=2080 u12=3894 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db84 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db88 0x5f314153 mode=3 fmt=5 flag=0 stride=2080 u12=3889 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db8c 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+  0x6439db90 0x5f364153 mode=3 fmt=5 flag=0 stride=2080 u12=3894 f4=1 f2=1 f5=0  [NEW mode]
+  0x6439db94 0x302e3156 mode=6 fmt=5 flag=0 stride=1568 u12=46 f4=3 f2=0 f5=0  [uncompressed 8-bit 4:2:2]
+-- baseline (Stills, at arm) mcavc_yc @ 0x64356e58 (240 bytes)
+  pin 0: canvas 1920x1080 comp=1 depth=0
+  pin 1: canvas 0x0 comp=0 depth=0
+  pin 2: canvas 0x0 comp=0 depth=0
+  pin 3: canvas 0x0 comp=0 depth=0
+
+### (mode, fmt) pairs seen in non-zero words (not every word is a port word: check the address)
+  [shadow]  mode=0 fmt=0: baseline (Stills, at arm)  NEW
+  [shadow]  mode=0 fmt=5: baseline (Stills, at arm)  NEW
+  [shadow]  mode=0 fmt=6: baseline (Stills, at arm)  NEW
+  [shadow]  mode=1 fmt=0: baseline (Stills, at arm)  NEW
+  [shadow]  mode=1 fmt=1: baseline (Stills, at arm)  NEW
+  [shadow]  mode=1 fmt=6: baseline (Stills, at arm)  NEW
+  [shadow]  mode=1 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=10 fmt=2: baseline (Stills, at arm)  NEW
+  [shadow]  mode=10 fmt=5: baseline (Stills, at arm)  NEW
+  [shadow]  mode=11 fmt=0: baseline (Stills, at arm)  NEW
+  [shadow]  mode=11 fmt=6: baseline (Stills, at arm)  NEW
+  [shadow]  mode=13 fmt=2: baseline (Stills, at arm)  NEW
+  [shadow]  mode=13 fmt=4: baseline (Stills, at arm)  NEW
+  [shadow]  mode=13 fmt=6: baseline (Stills, at arm)  NEW
+  [shadow]  mode=15 fmt=2: baseline (Stills, at arm)  NEW
+  [shadow]  mode=15 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=2 fmt=0: baseline (Stills, at arm)  NEW
+  [shadow]  mode=2 fmt=4: baseline (Stills, at arm)  NEW
+  [shadow]  mode=2 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=3 fmt=0: baseline (Stills, at arm)  NEW
+  [shadow]  mode=3 fmt=1: baseline (Stills, at arm)  NEW
+  [shadow]  mode=3 fmt=5: baseline (Stills, at arm)  NEW
+  [shadow]  mode=4 fmt=0: baseline (Stills, at arm)  AIC compressed
+  [shadow]  mode=5 fmt=2: baseline (Stills, at arm)  NEW
+  [shadow]  mode=5 fmt=4: baseline (Stills, at arm)  NEW
+  [shadow]  mode=5 fmt=5: baseline (Stills, at arm)  NEW
+  [shadow]  mode=5 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=6 fmt=1: baseline (Stills, at arm)  uncompressed 8-bit 4:2:2
+  [shadow]  mode=6 fmt=5: baseline (Stills, at arm)  uncompressed 8-bit 4:2:2
+  [shadow]  mode=7 fmt=3: baseline (Stills, at arm)  NEW
+  [shadow]  mode=7 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=8 fmt=3: baseline (Stills, at arm)  NEW
+  [shadow]  mode=8 fmt=7: baseline (Stills, at arm)  NEW
+  [shadow]  mode=9 fmt=7: baseline (Stills, at arm)  NEW

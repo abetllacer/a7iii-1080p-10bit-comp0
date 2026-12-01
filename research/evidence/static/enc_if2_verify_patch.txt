@@ -1,0 +1,26 @@
+0x63689904 file=91f82f30 stock=91f82f30 OK
+0x63689918 file=91f83630 stock=91f83630 OK
+  0x636898fc: ldrh r3, [r1, #0x24]
+  0x636898fe: strh r3, [r4, #0xc]
+  0x63689900: ldrh r3, [r1, #0x26]
+  0x63689902: strh r3, [r4, #0xe]
+  0x63689904: movs r3, #3
+  0x63689906: nop 
+  0x63689908: cmp r3, #2
+  0x6368990a: beq #0x63689916
+  0x6368990c: cmp r3, #3
+  0x6368990e: beq #0x63689916
+  0x63689910: cmp r3, #1
+  0x63689912: it ne
+  0x63689914: movne r3, #0
+  0x63689916: str r3, [r4, #0x18]
+  0x63689918: movs r3, #1
+  0x6368991a: nop 
+  0x6368991c: cbz r3, #0x63689920
+  0x6368991e: movs r3, #1
+  0x63689920: str r3, [r4, #0x14]
+  0x63689922: movs r3, #0
+  0x63689924: str r3, [r4, #0x1c]
+stores: {'0x18': 3, '0x14': 1, '0x1c': 0}
+compress=3 depth=1 chroma=0 -> InputFormat 2
+VERIFY PASS

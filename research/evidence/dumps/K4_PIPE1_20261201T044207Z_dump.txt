@@ -1,0 +1,24 @@
+m3og m3k4_pipe1 level dump for ILCE-7M3 4.04
+euid 0x00000000 pid 0x000000a3
+build: 4K 24p 100M comp=0 + pipeline-1 override, target pool 0x243, 15 blocks
+lirohdr phys 0x035c6000 SAME as the 4.04 file
+context yc_mode_4k_row va 0x6433a378 SAME as the 4.04 file
+context avc_row4_24p_100m va 0x63e341e4 SAME as the 4.04 file
+context create_ch_row4_ctx va 0x63e38a84 SAME as the 4.04 file
+block pipe_override_g3c va 0x6433ccac now 00  STOCK
+block yc_mode_4k_mem va 0x6433a388 now d9020000  STOCK
+block yc_mode_4k_comp va 0x6433a38c now 01000000  STOCK
+block avc_start_4k_24p_100m va 0x63e34209 now 643301000507  STOCK
+block create_ch_4k_24p_100m va 0x63e38a94 now 000101030507  STOCK
+block vfx_src_fmt va 0x63958fa6 now 042212920332  STOCK
+block vfx_dst_fmt va 0x639590c0 now 042224920332  STOCK
+block aic_en1_off va 0x63957c5e now 9df81431  STOCK
+block aic_en2_off va 0x63957cd6 now 9df81531  STOCK
+block saic_port0_off va 0x639313fa now 053b  STOCK
+block saic_port4_off va 0x63931422 now 0223cdf87834013b  STOCK
+block saic_port9_off va 0x6393145e now 0423cdf87834033b  STOCK
+block saic_portd_off va 0x6393149a now 0423cdf87834033b  STOCK
+block saic_porta_off va 0x639314d6 now 0223cdf87834013b  STOCK
+block saic_portb_off va 0x63931512 now 0423cdf87834033b  STOCK
+VERDICT READY (stock)
+== done, bytes before this line: 0x00000524

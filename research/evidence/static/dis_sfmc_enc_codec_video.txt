@@ -1,0 +1,31 @@
+# sfmc_enc_codec_video input-info fill
+636898d0: 2de9f043   push.w   {r4, r5, r6, r7, r8, sb, lr}
+636898d4: 1c46       mov      r4, r3
+636898d6: 0b8b       ldrh     r3, [r1, #0x18]
+636898d8: 89b0       sub      sp, #0x24
+636898da: 0646       mov      r6, r0
+636898dc: 9046       mov      r8, r2
+636898de: 2380       strh     r3, [r4]
+636898e0: 4b8b       ldrh     r3, [r1, #0x1a]
+636898e2: 6380       strh     r3, [r4, #2]
+636898e4: 0b8c       ldrh     r3, [r1, #0x20]
+636898e6: 2381       strh     r3, [r4, #8]
+636898e8: 4b8c       ldrh     r3, [r1, #0x22]
+636898ea: 6381       strh     r3, [r4, #0xa]
+636898ec: 8b8b       ldrh     r3, [r1, #0x1c]
+636898ee: a380       strh     r3, [r4, #4]
+636898f0: cb8b       ldrh     r3, [r1, #0x1e]
+636898f2: e380       strh     r3, [r4, #6]
+636898f4: 0b8d       ldrh     r3, [r1, #0x28]
+636898f6: 2382       strh     r3, [r4, #0x10]
+636898f8: 4b8d       ldrh     r3, [r1, #0x2a]
+636898fa: 6382       strh     r3, [r4, #0x12]
+636898fc: 8b8c       ldrh     r3, [r1, #0x24]
+636898fe: a381       strh     r3, [r4, #0xc]
+63689900: cb8c       ldrh     r3, [r1, #0x26]
+63689902: e381       strh     r3, [r4, #0xe]
+63689904: 91f82f30   ldrb.w   r3, [r1, #0x2f]
+63689908: 022b       cmp      r3, #2
+6368990a: 04d0       beq      #0x63689916
+6368990c: 032b       cmp      r3, #3
+6368990e: 02d0       beq      #0x63689916
