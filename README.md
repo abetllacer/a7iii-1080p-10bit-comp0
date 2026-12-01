@@ -141,6 +141,25 @@ From the camera's `DmmConfig.bin` memory pool table:
 
 ---
 
+## Research Status, Further Testing & Community Contributions
+
+This repository is an **active research release**. Everything here is RAM-only and safe to test on `ILCE-7M3` fw `4.04`, and **community testing, feedback, and independent verification are strongly encouraged!**
+
+### Open Questions We Are Testing Next
+1. **Exact DRAM pixel packing of `mode=6` (`fmt=7`):**
+   - Disassembly of `av-cam.bin` confirms `0x63946614` computes the 64-px-aligned pixel width (`1920`) and `0x639d92c8` writes `mode=6, fmt=7, en0=0` to the AIC port MMIO register, while the byte-level packing happens in hardware.
+   - Because `yc_mem_handles` (`0x6435664c`) are already freed (`0xffff`) once switched to `M`/USB mode, confirming whether `mode=6` writes **10-bit 4:2:2** (`2.5 B/px` = `5.18 MB`, or padded `8.29 MB`) vs. **8-bit 4:2:2** (`2.0 B/px` = `4.15 MB`) requires a **delayed Movie-state DRAM snapshot** taken while recording is active.
+2. **Upstream 10-bit precision vs. H.264 10-bit encoder quantization:**
+   - Patching *only* the `50M` `High 4:2:2` encoder profiles (`comp=1`, stock `YC`/`VFX`/`SyncAICSetter`) produces green AIC glitches in 1080p, proving the encoder genuinely reads the uncompressed `mode=6` buffer rather than stock `comp=1` 4:2:0.
+   - Still, `Y mod 4` occupancy alone is not sufficient proof of upstream 10-bit precision, so we welcome independent shadow-push, grading, and bitstream analysis on `comp=0` clips.
+
+### How You Can Help Test & Share Feedback
+- **Test on your A7 III (fw `4.04`):** Try `24p`, `25p`, `30p`, and `60p` (`50M`), especially in **S-Log2 / S-Log3** on smooth gradients, skies, and underexposed shadows (`-1` to `-2 EV`).
+- **Compare against stock 8-bit:** Shoot a locked-off A/B pair (stock 8-bit `High` vs. `comp=0` `High 4:2:2`), push shadows/contrast in your NLE, and check for banding and chroma edge quality.
+- **Open an Issue or Discussion:** Share your original camera `.MP4` clips (with exact recording mode, shutter, aperture, ISO, and Picture Profile), `ffprobe` / MediaInfo / NLE results, or ideas for `mode=6` DRAM capture and 4K research!
+
+---
+
 ## Repository Contents
 
 - `patch/m3hd_comp0.c` — C source for the 24-block RAM patch (`apply` & `putback`)
