@@ -3,7 +3,7 @@
 Open research repository documenting **RAM-only** video experiments, working mods, and verified hardware/firmware limits on the Sony A7 III (`ILCE-7M3`, firmware `4.04`).
 
 > [!CAUTION]
-> **Not true 10-bit.** Both working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
+> **Not true 10-bit.** All working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
 
 > [!IMPORTANT]
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
@@ -18,8 +18,25 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | :--- | :--- | :--- | :--- | :--- |
 | **`hd_comp0`** | [`patch/`](patch/) | **Uncompressed 4:2:2 → 10-bit-coded H.264.** Bypasses lossy AIC compression before the encoder (`comp=0`, pool `0x2d9`) with real 4:2:2 chroma. | `1920×1080` **24p / 25p / 30p / 60p @ 50M** | 8-bit |
 | **`T3` (`hd_6k_oversample_t3`)** | [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | **6K-oversampled 1080p @ ~94 Mbps `High 4:2:2`.** Forces Pipeline 1 (RCV) in `4K 24p 100M` mode for full-frame 6K readout downsampled to 1080p (`3.02×` Laplacian sharpness vs. stock HD). | `1920×1080` **24p @ ~94–100M** (via `4K 24p 100M` mode) | 8-bit |
+| **`hd_6k_native_24p`** *(new 2026-12-03)* | [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) | **6K-oversampled 1080p in the normal HD file.** `XAVC S HD 24p 50M` reads the full-width sensor (mode `0x1f`, as 4K 24p) and records High 4:2:2 at about 100–110 Mb/s in a real 1920×1080 container (no 3840×2160 padding, unlike T3). **+45 % to +60 %** edge detail vs stock HD. | `1920×1080` **24p only** (via `HD 24p 50M`) | 8-bit |
+
+> [!NOTE]
+> **`T3` and `hd_6k_native_24p` are two separate mods, kept in two separate folders.** They are not merged and do not share a patch. Each folder has its own writeup, its own RAM patch and its own launcher. Apply **one** of them at a time (pull the battery for 10 s between them).
+>
+> | | `T3` — [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | `hd_6k_native_24p` — [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) |
+> | :--- | :--- | :--- |
+> | Record setting | XAVC S **4K** 24p 100M | XAVC S **HD** 24p 50M |
+> | Sensor readout | full width (mode `0x1f`) | the same full width (mode `0x1f`) |
+> | File | 3840×2160 container, needs an `ffmpeg` remux | real 1920×1080 HD file |
+> | Frame before the encoder | AIC-compressed (`comp=1`) | uncompressed packed 4:2:2 (`comp=0`) |
+> | Bitrate | ~94–100 Mb/s | ~100–112 Mb/s |
+> | Patch size | 3 blocks | 25 blocks |
+>
+> Both are 24p only and both have an 8-bit source. Their sharpness figures come from different scenes, so they are **not** directly comparable; a same-scene test is still open.
 
 ![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
+
+![Stock HD 24p vs. oversampled 24p (hd_6k_native_24p), bottle cap at 300 %](research/hd_6k_native_24p/Stock_vs_Oversampled_24p_cap_3x.png)
 
 ### ❌ Investigated & Blocked (Firmware / Hardware Limits)
 
@@ -28,7 +45,18 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **Genuine 10-bit YC producer** | ❌ **Blocked** | Encoder supports 10-bit `InputFormat` (`1`, `2`, `5`), but `RCV` / `Spica` / `VFX` / `SyncYCOut` only ever output 8-bit YC (`comp=1` or 8-bit `comp=0`). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
 | **4K `comp=0` uncompressed** | ❌ **Blocked** | `3840×2160` uncompressed 4:2:2 needs `16.59 MB`/frame (exceeds movie pools), and `rc_aic` re-enables AIC every frame. | [RESEARCH_LOG.md](RESEARCH_LOG.md#research-log-what-we-tried) |
 | **4K 50p / 60p (FF or crop)** | ❌ **Blocked** | BIONZ X encoder sits at its ~250 Mpx/s ceiling (Level 5.1) in 4K30 and 1080p120; no 4K60 drive, encoder row, or Level 5.2 exists. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
-| **4K 30p no-crop** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
+| **Full-width (no-crop) 30p, 4K or HD** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). **Confirmed on camera 2026-12-03:** forcing the full-width mode (`0x89`) into HD 30p makes the camera restart, which erases the patch. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+| **Oversampled 1080p 60p** | ❌ **Blocked** | The 60p sensor-mode selector (`0x63937ebc`) has no full-readout mode; 60p uses the line-skipped drive (column 17). The full readout is too slow even for 30p. Forcing it into 60p **froze the camera** (2026-12-02). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+| **APS-C / Super 35 HD as a sharper crop route** | ❌ **Dead end** | Measured 2026-12-03: APS-C HD (1.56× crop) shrunk to full-frame scale has the **same** detail as full-frame HD, so it is a crop of the same line-skipped data, not a denser readout. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+
+### 🔬 In Research (works in private tests, not published yet)
+
+| Item | Status | What is missing |
+| :--- | :--- | :--- |
+| **Oversampled 30p with a 1.2× crop** | Records clean High 4:2:2 at about 100 Mb/s from the 1.2× crop readout (mode `0x13`, as stock 4K 30p). | The crop narrows the view; more research is needed before publishing. |
+| **60p High 4:2:2 at about 150 Mb/s** | Records clean 59.94p High 4:2:2 at 150 Mb/s. **Not oversampled** (same detail as stock); only colour and compression improve. | Comparison against `hd_comp0` 60p; publishing decision. |
+| **25p oversampled** | Not tested on camera (needs PAL mode). | Camera test. |
+| **Real 4:2:2 chroma detail** | The buffer is 4:2:2; one measurement suggests real vertical chroma detail. | A sharp colour-edge target test. |
 
 All findings, failed routes, and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)**.
 
@@ -36,7 +64,7 @@ All findings, failed routes, and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)*
 
 ## Quick Start: `hd_comp0` (1080p Uncompressed 4:2:2, 24p–60p)
 
-*(For the 6K-oversampled 1080p `T3` mod, see [`research/hd_6k_oversample_t3/README.md`](research/hd_6k_oversample_t3/README.md).)*
+*(For 6K-oversampled 1080p 24p in the normal HD file, see [`research/hd_6k_native_24p/README.md`](research/hd_6k_native_24p/README.md). For the older `T3` mod (4K container), see [`research/hd_6k_oversample_t3/README.md`](research/hd_6k_oversample_t3/README.md).)*
 
 ### 1. Prepare the camera (once)
 1. Menu:
@@ -105,6 +133,7 @@ Each run saves its full report in a session folder (path printed at the end). [W
 |---|---|
 | `patch/` | `hd_comp0` patch source, build script, SHA-256-pinned helpers, launcher |
 | `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
+| `research/hd_6k_native_24p/` | **6K-oversampled 1080p 24p in the native HD file**: writeup, comparison photos, RAM-only patch |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
 | `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
 | [`RESEARCH_LOG.md`](RESEARCH_LOG.md) | Full findings, failed routes, next steps, technical reference |
