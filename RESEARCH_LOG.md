@@ -332,3 +332,28 @@ A reader asked whether HDMI could carry real 10/12-bit 4:2:2, for example 4K 24p
 - Playback of 10-bit-coded clips also decodes to 8-bit.
 
 HDMI 4:2:2 does always travel as 12 bits, but the lower bits get no data. The full analysis, with register addresses and a double-check section: [research/hdmi_10bit_feasibility/](research/hdmi_10bit_feasibility/README.md).
+
+## 2026-12-03: 1080p 120p High 4:2:2 at 200 Mb/s, and a real-4:2:2 chart test
+
+**New mod: [`research/hd_120p_422_200m/`](research/hd_120p_422_200m/).** It patches 5 encoder blocks (18 bytes) of the XAVC S HD 120p 100M row:
+- profile → High 4:2:2 10-bit coding;
+- bitrate → 200 Mb/s;
+- cpb and create_ch to match.
+
+The picture pipeline and sensor stay stock.
+
+**Camera result:** `yuv422p10le` at 119.88p, **199.8 Mb/s**, 2340 frames with no dropped or duplicated frames, 0 decode errors. The encoder handles 4:2:2 at its 1080p120 speed ceiling.
+
+**Real 4:2:2, proven.** A new [chroma chart](research/chroma_chart/) uses equal-brightness magenta/green stripes, so only the colour changes.
+- The patched clip keeps **45–75 % more vertical colour contrast** than stock at 2–5 px stripes.
+- Squeezing its colour to 4:2:0 in software drops it exactly to stock.
+- Luma and the horizontal-colour control match.
+- An earlier row-pair ratio test had suggested this compressed-frame (AIC) path was upscaled 4:2:0. That test turned out not to separate 4:2:0 from 4:2:2 at all (stock 4:2:0 scored the same), and the chart disproves it.
+
+**Oversampled 120p is impossible.** 120p uses the line-skipped drive (column 17). Dense readouts need 16–26 ms per frame, against 8.3 ms per frame at 120p.
+
+**Still open (the mod can be improved):**
+- **Uncompressed (comp 0) 120p:** 23 blocks. One clean take (202.5 Mb/s, about 500 MB/s of uncompressed frames, no drops); the second take with the identical patch was scrambled (frame-layout mismatch). Not published until reliable.
+- 120p 60M and 100p rows.
+- Higher bitrates.
+- A 1:1 sensor crop mode for sharper 120p, which would need new sensor register lists.

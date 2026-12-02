@@ -19,6 +19,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **`hd_comp0`** | [`patch/`](patch/) | **Uncompressed 4:2:2 → 10-bit-coded H.264.** Bypasses lossy AIC compression before the encoder (`comp=0`, pool `0x2d9`) with real 4:2:2 chroma. | `1920×1080` **24p / 25p / 30p / 60p @ 50M** | 8-bit |
 | **`T3` (`hd_6k_oversample_t3`)** | [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | **6K-oversampled 1080p @ ~94 Mbps `High 4:2:2`.** Forces Pipeline 1 (RCV) in `4K 24p 100M` mode for full-frame 6K readout downsampled to 1080p (`3.02×` Laplacian sharpness vs. stock HD). | `1920×1080` **24p @ ~94–100M** (via `4K 24p 100M` mode) | 8-bit |
 | **`hd_6k_native_24p`** *(new 2026-12-03)* | [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) | **6K-oversampled 1080p in the normal HD file.** `XAVC S HD 24p 50M` reads the full-width sensor (mode `0x1f`, as 4K 24p) and records High 4:2:2 at about 100–110 Mb/s in a real 1920×1080 container (no 3840×2160 padding, unlike T3). **+45 % to +60 %** edge detail vs stock HD. | `1920×1080` **24p only** (via `HD 24p 50M`) | 8-bit |
+| **`hd_120p_422_200m`** *(new 2026-12-03)* | [`research/hd_120p_422_200m/`](research/hd_120p_422_200m/) | **1080p 120p slow motion in High 4:2:2 at 200 Mb/s.** `XAVC S HD 120p 100M` records H.264 High 4:2:2 10-bit-coded at **199.8 Mb/s** (2× stock), 0 dropped frames. **Real 4:2:2 colour proven with a chroma chart** (+45–75 % vertical colour contrast vs stock 4:2:0). Same sharpness as stock (line-skipped readout). Can still be improved (uncompressed path, more rates). | `1920×1080` **120p only** (via `HD 120p 100M`) | 8-bit |
 
 > [!NOTE]
 > **`T3` and `hd_6k_native_24p` are two separate mods, kept in two separate folders.** They are not merged and do not share a patch. Each folder has its own writeup, its own RAM patch and its own launcher. Apply **one** of them at a time (pull the battery for 10 s between them).
@@ -46,6 +47,8 @@ Open research repository documenting **RAM-only** video experiments, working mod
 
 ![Stock HD 24p vs. oversampled 24p (hd_6k_native_24p), bottle cap at 300 %](research/hd_6k_native_24p/Stock_vs_Oversampled_24p_cap_3x.png)
 
+![Stock 120p (4:2:0) vs. hd_120p_422_200m (4:2:2), equal-brightness colour stripes at 300 %](research/hd_120p_422_200m/Stock_vs_120p422_chroma_chart_3x.png)
+
 ### ❌ Investigated & Blocked (Firmware / Hardware Limits)
 
 | Experiment | Verdict | Why | Details |
@@ -56,6 +59,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **4K 50p / 60p (FF or crop)** | ❌ **Blocked** | BIONZ X encoder sits at its ~250 Mpx/s ceiling (Level 5.1) in 4K30 and 1080p120; no 4K60 drive, encoder row, or Level 5.2 exists. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
 | **Full-width (no-crop) 30p, 4K or HD** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). **Confirmed on camera 2026-12-03:** forcing the full-width mode (`0x89`) into HD 30p makes the camera restart, which erases the patch. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
 | **Oversampled 1080p 60p** | ❌ **Blocked** | The 60p sensor-mode selector (`0x63937ebc`) has no full-readout mode; 60p uses the line-skipped drive (column 17). The full readout is too slow even for 30p. Forcing it into 60p **froze the camera** (2026-12-02). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+| **Oversampled 1080p 120p** | ❌ **Blocked** (offline) | 120p uses the line-skipped drive (selector `0x63937ebc` → mode `0x46`/`0x47`, column 17). Dense readouts need ≥2160 rows at ~7.3–12 µs/row = 16–26 ms per frame; a 120p frame is 8.3 ms. | [research/hd_120p_422_200m/](research/hd_120p_422_200m/README.md#can-it-be-oversampled-no) |
 | **APS-C / Super 35 HD as a sharper crop route** | ❌ **Dead end** | Measured 2026-12-03: APS-C HD (1.56× crop) shrunk to full-frame scale has the **same** detail as full-frame HD, so it is a crop of the same line-skipped data, not a denser readout. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
 
 ### 🔬 In Research (works in private tests, not published yet)
@@ -65,7 +69,8 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **Oversampled 30p with a 1.2× crop** | Records clean High 4:2:2 at about 100 Mb/s from the 1.2× crop readout (mode `0x13`, as stock 4K 30p). | The crop narrows the view; more research is needed before publishing. |
 | **60p High 4:2:2 at about 150 Mb/s** | Records clean 59.94p High 4:2:2 at 150 Mb/s. **Not oversampled** (same detail as stock); only colour and compression improve. | Comparison against `hd_comp0` 60p; publishing decision. |
 | **25p oversampled** | Not tested on camera (needs PAL mode). | Camera test. |
-| **Real 4:2:2 chroma detail** | The buffer is 4:2:2; one measurement suggests real vertical chroma detail. | A sharp colour-edge target test. |
+| **Real 4:2:2 chroma detail (24p / 60p mods)** | **Proven for `hd_120p_422_200m`** with the [chroma chart](research/chroma_chart/). The 24p/60p mods' buffers are 4:2:2 and one measurement suggests real vertical chroma detail. | The same chart test on `hd_comp0` and `hd_6k_native_24p`. |
+| **Uncompressed (comp 0) 120p** | One clean take (202.5 Mb/s, 1320/1320 frames); a second take with the identical patch came out scrambled. | Find which camera state decides the 120p frame layout; must be reliable before publishing. |
 
 All findings, failed routes, and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)**.
 
@@ -143,6 +148,8 @@ Each run saves its full report in a session folder (path printed at the end). [W
 | `patch/` | `hd_comp0` patch source, build script, SHA-256-pinned helpers, launcher |
 | `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
 | `research/hd_6k_native_24p/` | **6K-oversampled 1080p 24p in the native HD file**: writeup, comparison photos, RAM-only patch |
+| `research/hd_120p_422_200m/` | **1080p 120p High 4:2:2 at 200 Mb/s**: writeup, benefits, chart proof, comparison photos, RAM-only patch |
+| `research/chroma_chart/` | Equal-brightness colour-stripe chart and analyzer that tells real 4:2:2 from upscaled 4:2:0 |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
 | `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
 | [`RESEARCH_LOG.md`](RESEARCH_LOG.md) | Full findings, failed routes, next steps, technical reference |
