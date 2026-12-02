@@ -22,6 +22,15 @@ The picture pipeline and sensor readout stay stock, so slow motion gets **twice 
 
 *Same detail. 120p uses a line-skipped sensor readout, in stock and in this patch.*
 
+> **Why still frames for a slow-motion mod?** These are tripod shots of a still scene, on purpose:
+> - **Colour resolution (chart):** 4:2:2 vs 4:2:0 is a property of every single frame, with or without motion. A still target is the fair way to measure it.
+> - **Sharpness (label):** a still frame shows the patch adds no detail. Motion blur would hide that.
+> - **Noise (sky):** sensor grain changes every frame even in a still scene, so the encoder still has work to do. This is where the bitrate gain already shows.
+>
+> **What they don't show:** a still scene is the easiest case for stock 100 Mb/s, because each frame is almost the same as the last. The doubled bitrate helps most when the picture changes a lot between frames (water, leaves, confetti, fast movement), which is the main use of 120p.
+>
+> **Still to do:** a same-action motion test, stock vs this patch, comparing blocking, smeared detail and colour bleeding in mid-motion frames. Until then, "fewer compression artefacts in motion" is expected but not shown here.
+
 ---
 
 ## What you get
