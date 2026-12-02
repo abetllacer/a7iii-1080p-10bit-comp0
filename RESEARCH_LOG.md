@@ -320,3 +320,15 @@ The 60p selector has **no full-readout mode**.
 - 60p High 4:2:2 at 150 Mb/s: works, but is not oversampled.
 - 25p: untested.
 - Real 4:2:2 chroma detail: needs a colour-edge test.
+
+---
+
+## 2026-12-03: Real 10/12-bit HDMI output (offline feasibility)
+
+A reader asked whether HDMI could carry real 10/12-bit 4:2:2, for example 4K 24p to an Atomos Ninja V, by bypassing the 8-bit YC producers. **Offline verdict: not feasible with a RAM patch.**
+- HDMI reads the same 8-bit YC memory pins as the preview and the encoder.
+- The HDMI driver has no bit-depth setting and clips to 8-bit codes.
+- The DFE program does not produce YC.
+- Playback of 10-bit-coded clips also decodes to 8-bit.
+
+HDMI 4:2:2 does always travel as 12 bits, but the lower bits get no data. The full analysis, with register addresses and a double-check section: [research/hdmi_10bit_feasibility/](research/hdmi_10bit_feasibility/README.md).
