@@ -4,6 +4,8 @@
 
 This patch makes **XAVC S HD 24p 50M** read the **full-width sensor**, the same readout as stock 4K 24p, and scale it to 1920×1080. It records **H.264 High 4:2:2 with 10-bit coding** at about 100–110 Mb/s, in a **normal 1920×1080 HD file**. Unlike [`T3`](../hd_6k_oversample_t3/), there is no 3840×2160 container and no green padding.
 
+> **Separate from T3.** This is its own mod with its own patch, in its own folder. It does not replace or include [`T3`](../hd_6k_oversample_t3/), which stays unchanged in its own folder. Apply only one of the two at a time.
+
 ![Bottle cap at 300 %: stock HD 24p (left) vs oversampled 24p (right)](Stock_vs_Oversampled_24p_cap_3x.png)
 
 ![Label at 200 %: stock HD 24p (left) vs oversampled 24p (right)](Stock_vs_Oversampled_24p_label_2x.png)

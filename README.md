@@ -3,7 +3,7 @@
 Open research repository documenting **RAM-only** video experiments, working mods, and verified hardware/firmware limits on the Sony A7 III (`ILCE-7M3`, firmware `4.04`).
 
 > [!CAUTION]
-> **Not true 10-bit.** Both working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
+> **Not true 10-bit.** All working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
 
 > [!IMPORTANT]
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
@@ -19,6 +19,20 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **`hd_comp0`** | [`patch/`](patch/) | **Uncompressed 4:2:2 → 10-bit-coded H.264.** Bypasses lossy AIC compression before the encoder (`comp=0`, pool `0x2d9`) with real 4:2:2 chroma. | `1920×1080` **24p / 25p / 30p / 60p @ 50M** | 8-bit |
 | **`T3` (`hd_6k_oversample_t3`)** | [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | **6K-oversampled 1080p @ ~94 Mbps `High 4:2:2`.** Forces Pipeline 1 (RCV) in `4K 24p 100M` mode for full-frame 6K readout downsampled to 1080p (`3.02×` Laplacian sharpness vs. stock HD). | `1920×1080` **24p @ ~94–100M** (via `4K 24p 100M` mode) | 8-bit |
 | **`hd_6k_native_24p`** *(new 2026-12-03)* | [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) | **6K-oversampled 1080p in the normal HD file.** `XAVC S HD 24p 50M` reads the full-width sensor (mode `0x1f`, as 4K 24p) and records High 4:2:2 at about 100–110 Mb/s in a real 1920×1080 container (no 3840×2160 padding, unlike T3). **+45 % to +60 %** edge detail vs stock HD. | `1920×1080` **24p only** (via `HD 24p 50M`) | 8-bit |
+
+> [!NOTE]
+> **`T3` and `hd_6k_native_24p` are two separate mods, kept in two separate folders.** They are not merged and do not share a patch. Each folder has its own writeup, its own RAM patch and its own launcher. Apply **one** of them at a time (pull the battery for 10 s between them).
+>
+> | | `T3` — [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | `hd_6k_native_24p` — [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) |
+> | :--- | :--- | :--- |
+> | Record setting | XAVC S **4K** 24p 100M | XAVC S **HD** 24p 50M |
+> | Sensor readout | full width (mode `0x1f`) | the same full width (mode `0x1f`) |
+> | File | 3840×2160 container, needs an `ffmpeg` remux | real 1920×1080 HD file |
+> | Frame before the encoder | AIC-compressed (`comp=1`) | uncompressed packed 4:2:2 (`comp=0`) |
+> | Bitrate | ~94–100 Mb/s | ~100–112 Mb/s |
+> | Patch size | 3 blocks | 25 blocks |
+>
+> Both are 24p only and both have an 8-bit source. Their sharpness figures come from different scenes, so they are **not** directly comparable; a same-scene test is still open.
 
 ![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
 
