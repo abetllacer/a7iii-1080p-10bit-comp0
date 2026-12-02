@@ -32,6 +32,14 @@ Open research repository documenting **RAM-only** video experiments, working mod
 > | Bitrate | ~94–100 Mb/s | ~100–112 Mb/s |
 > | Patch size | 3 blocks | 25 blocks |
 >
+> **T3 green-picture fix:** T3 files are labelled 3840×2160 but hold a 1920×1080 picture. Finder, QuickTime and some editors fill the empty area with **green** (or show the picture small in the top-left corner). The footage is fine. Remux it losslessly (no re-encode, takes seconds) and it plays as a normal 1080p file:
+>
+> ```bash
+> ffmpeg -i C0003.MP4 -c copy -map 0:v -map 0:a C0003_1080p.mp4
+> ```
+>
+> `hd_6k_native_24p` doesn't need this: its files are real 1920×1080 straight off the card.
+>
 > Both are 24p only and both have an 8-bit source. Their sharpness figures come from different scenes, so they are **not** directly comparable; a same-scene test is still open.
 
 ![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
