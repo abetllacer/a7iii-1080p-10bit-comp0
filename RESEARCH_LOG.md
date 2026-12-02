@@ -268,3 +268,55 @@ This is an **open research repository**. If you have an A7 III on firmware 4.04,
 ### 3. 4K 50p/60p & 4K 30p no-crop feasibility — Blocked
 - **4K 50p/60p:** BIONZ X encoder sits at its ~250 Mpx/s Level 5.1 ceiling in 4K30 (`248.8 Mpx/s`) and 1080p120 (`248.8 Mpx/s`); `av-cam.bin` has no 4K60 drive, encoder row, or Level 5.2.
 - **4K 30p `1.2×` crop:** IMX410 full-width 6K readout (`6080` stride, `455×3300` cycle, `~7.3 µs`/line) is built for 24p (`41.71 ms`). `4K 30p` (`33.37 ms`) uses a `5056×2830` (`1.2×` crop, `455×2640` cycle, `~6.1 µs`/line) drive; all 19 sensor drive columns in `av-cam.bin` (`4.04`) contain no uncropped 4K 30p mode, and pushing full-width readout even `+15%` faster in Open Gate Kit 2 `test 21` caused `lost_sync_seen: 1` / `S-Ele Refresh!`.
+
+---
+
+## 2026-12-03: 6K-oversampled 1080p in the native HD file
+
+**Published:** [`research/hd_6k_native_24p/`](research/hd_6k_native_24p/) (24p only).
+
+### The problem with T3
+T3 recorded oversampled 1080p, but in the **4K 24p record mode**. The MP4 container therefore said 3840×2160: green padding in players, and a remux was needed.
+
+### Step 1: native HD container, scrambled picture
+- **Change:** force the **HD 24p** sensor-mode selector (`0x63937d84`, `movs r0,#7`) to return the full-readout mode **`0x1f`**, keep the HD 24p container, and switch the HD 24p encoder rows to High 4:2:2.
+- **Result:** a correct 1920×1080 file, but a green, checkered picture.
+- **Diagnosis:**
+  - the luma columns alternated between luma and chroma values;
+  - rebuilding the frame as packed `U Y V Y` lines (3840 B each) gave a clean colour image.
+- **So:** on this path the producer writes **packed 4:2:2**, and the encoder (InputFormat 6) expects planar input.
+
+### Step 2: InputFormat 4 reads packed 4:2:2 (verified on camera)
+**Patch:** `0x63689922` `00 23 e3 61` → `01 23 e3 61` (encoder chroma flag 1, which selects InputFormat 4). The picture is clean.
+
+| Clip pair (same tripod scene) | Stream | Gradient energy vs stock HD 24p |
+|---|---|---|
+| 2026-12-02 | 1920×1080 High 4:2:2 `yuv422p10le`, 111.9 Mb/s | label +45 %, cap + droplets ×3.1 (high-frequency share ×4.5) |
+| 2026-12-03 | 1920×1080 High 4:2:2, 105.7 Mb/s | +60 % (centre) |
+
+- Temporal noise was equal or lower.
+- 0 decode errors.
+
+### Sensor-mode map (static, `av-cam.bin` 4.04)
+
+The mode is chosen per frame-rate code at three call sites in `Sequence_Movie`. It maps to sensor drive columns via `0x63e20978` → `0x63e20220`:
+
+| mode | Column | Readout |
+|---|---|---|
+| HD `7` / `5` / `0x46` (24p / 30p / 60p) | 17 | line-skipped |
+| `0x1f`, `0x89` | 14 | full width (24p / 25p) |
+| `0x13` | 15 | 1.2× crop (30p) |
+
+The 60p selector has **no full-readout mode**.
+
+### What did not work
+- **Full-width 30p** (`0x89` forced into HD 30p): the **camera restarts** when HD 30p is selected, and the restart erases the patch. The full readout is too slow for a 30p frame; that is why stock 4K 30p is cropped 1.2×.
+- **Oversampled 60p:** forcing the full readout into 60p **froze the camera**. There is no sensor mode for it.
+- **APS-C / Super 35 HD:** shrunk to full-frame scale, it has the same detail as full-frame HD (gradient 92 vs 97). It is a crop of the same line-skipped data.
+- **Mistake on the way:** a first 25p/30p build patched a selector shared with 60p at two of the three call sites, which froze 60p. Any mode patch must give the same answer at every call site.
+
+### Still in research (not published)
+- 30p oversampled from the 1.2× crop: works.
+- 60p High 4:2:2 at 150 Mb/s: works, but is not oversampled.
+- 25p: untested.
+- Real 4:2:2 chroma detail: needs a colour-edge test.
