@@ -1,37 +1,42 @@
-# Sony A7 III (`ILCE-7M3` fw `4.04`): 1080p uncompressed 4:2:2 → 10-bit-coded H.264
+# Sony A7 III (`ILCE-7M3` fw `4.04`) — Video Research & RAM-Only Mods
 
-A **RAM-only** patch that makes the A7 III record 1080p as **H.264 High 4:2:2, 10-bit-coded**, fed from an **uncompressed 4:2:2** buffer instead of the camera's lossy internal compression. This is an open research project.
+Open research repository documenting **RAM-only** video experiments, working mods, and verified hardware/firmware limits on the Sony A7 III (`ILCE-7M3`, firmware `4.04`).
 
 > [!CAUTION]
-> **Not true 10-bit.** The image reaching the encoder is still **8-bit** (256 levels). You get cleaner colour and less compression damage, not the extra tonal steps of a real 10-bit camera. [Why →](RESEARCH_LOG.md#research-log-what-we-tried)
+> **Not true 10-bit.** Both working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
 
 > [!IMPORTANT]
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
 
 ---
 
-## What you get
+## Index of Researches, Mods & Experiments
 
-| | Stock XAVC S HD | With this patch |
-|---|---|---|
-| Buffer before the encoder | AIC-compressed (lossy) | **Uncompressed** |
-| Colour in the file | 4:2:0 | **4:2:2** |
-| Encoder precision | 8-bit | **10-bit** (`yuv422p10le`) |
-| Real tonal levels from the sensor | 256 (8-bit) | 256 (8-bit) |
-| Modes | – | 1920×1080, **24p / 25p / 30p / 60p, 50M** |
+### ✅ Working Mods (Verified on Camera)
 
-## Status (2026-12-01)
+| Mod / Experiment | Location | What it does | Modes | Source Precision |
+| :--- | :--- | :--- | :--- | :--- |
+| **`hd_comp0`** | [`patch/`](patch/) | **Uncompressed 4:2:2 → 10-bit-coded H.264.** Bypasses lossy AIC compression before the encoder (`comp=0`, pool `0x2d9`) with real 4:2:2 chroma. | `1920×1080` **24p / 25p / 30p / 60p @ 50M** | 8-bit |
+| **`T3` (`hd_6k_oversample_t3`)** | [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | **6K-oversampled 1080p @ ~94 Mbps `High 4:2:2`.** Forces Pipeline 1 (RCV) in `4K 24p 100M` mode for full-frame 6K readout downsampled to 1080p (`3.02×` Laplacian sharpness vs. stock HD). | `1920×1080` **24p @ ~94–100M** (via `4K 24p 100M` mode) | 8-bit |
 
-- ✅ **Works:** the 1080p patch above, tested on camera. The hardened launcher and helper (safer checks and clearer results, 2026-12-01) were also verified on camera the same day: `RESULT: SUCCESS`, clean 1080p High 4:2:2 `yuv422p10le` clips at 24p and 60p.
-- ❌ **Genuine 10-bit:** not reachable so far. The codec can take 10-bit input, but nothing in the camera writes 10-bit samples. Forcing it gives a garbage picture.
-- ❌ **4K uncompressed:** blocked (frames too large for the camera's buffers; internal compression re-enabled every frame).
-- 🔬 **In progress:** sharper, oversampled 1080p made from the 4K sensor readout (24/25/30p). Not in this repo yet.
+![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
 
-All findings, failed routes and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)**.
+### ❌ Investigated & Blocked (Firmware / Hardware Limits)
+
+| Experiment | Verdict | Why | Details |
+| :--- | :--- | :--- | :--- |
+| **Genuine 10-bit YC producer** | ❌ **Blocked** | Encoder supports 10-bit `InputFormat` (`1`, `2`, `5`), but `RCV` / `Spica` / `VFX` / `SyncYCOut` only ever output 8-bit YC (`comp=1` or 8-bit `comp=0`). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
+| **4K `comp=0` uncompressed** | ❌ **Blocked** | `3840×2160` uncompressed 4:2:2 needs `16.59 MB`/frame (exceeds movie pools), and `rc_aic` re-enables AIC every frame. | [RESEARCH_LOG.md](RESEARCH_LOG.md#research-log-what-we-tried) |
+| **4K 50p / 60p (FF or crop)** | ❌ **Blocked** | BIONZ X encoder sits at its ~250 Mpx/s ceiling (Level 5.1) in 4K30 and 1080p120; no 4K60 drive, encoder row, or Level 5.2 exists. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
+| **4K 30p no-crop** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
+
+All findings, failed routes, and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)**.
 
 ---
 
-## How to run it
+## Quick Start: `hd_comp0` (1080p Uncompressed 4:2:2, 24p–60p)
+
+*(For the 6K-oversampled 1080p `T3` mod, see [`research/hd_6k_oversample_t3/README.md`](research/hd_6k_oversample_t3/README.md).)*
 
 ### 1. Prepare the camera (once)
 1. Menu:
@@ -90,20 +95,22 @@ Each run saves its full report in a session folder (path printed at the end). [W
 ## Is it safe? What gets written?
 - The patch is written to the camera's **RAM only**.
 - To run code at all, Sony's service loader temporarily puts the helper file on the camera's service work partition. The launcher deletes it in the same session and confirms it's gone. A file left by an interrupted run is never loaded on its own, and the next run cleans it up.
-- Details: [How one run works](RESEARCH_LOG.md#how-one-run-works-and-what-is-written-outside-ram) · [What the patch changes](RESEARCH_LOG.md#what-hd_comp0-changes-patchm3hd_comp0c-24-ram-blocks)
+- Details: [How one run works](RESEARCH_LOG.md#how-one-run-works-and-what-is-written-outside-ram) · [What `hd_comp0` changes](RESEARCH_LOG.md#what-hd_comp0-changes-patchm3hd_comp0c-24-ram-blocks)
 
 ---
 
 ## Repository
+
 | Path | Contents |
 |---|---|
-| `patch/` | Patch source, build script, SHA-256-pinned helpers, launcher |
+| `patch/` | `hd_comp0` patch source, build script, SHA-256-pinned helpers, launcher |
+| `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
-| `research/` | Research tools and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
+| `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
 | [`RESEARCH_LOG.md`](RESEARCH_LOG.md) | Full findings, failed routes, next steps, technical reference |
 
 ## Credits
 Built on **[ArcaneLantern/a7iii-open-gate-test](https://github.com/ArcaneLantern/a7iii-open-gate-test)** (USB service-mode loader, RAM-only runner, `libJit` toolchain) and **[sony-pmca-re](https://github.com/ma1co/sony-pmca-re)**. Thanks to the author of the 2026-11-30 static trace and to everyone reviewing the code.
 
 ## Help wanted
-Have an A7 III on 4.04? Test it against stock and open an Issue with your **original clips**, recording settings, picture profile and `ffprobe` output. Corrections are just as welcome as results.
+Have an A7 III on 4.04? Test against stock and open an Issue with your **original clips**, recording settings, picture profile and `ffprobe` output. Corrections are just as welcome as results.

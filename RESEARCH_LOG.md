@@ -213,6 +213,7 @@ Contributions are very welcome, especially static analysis of points 1 and 2.
 
 | Path | What | Writes to camera? |
 |---|---|---|
+| [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/) | 6K-oversampled 1080p @ ~94 Mb/s `High 4:2:2` (`T3`) writeup, sharpness comparison, and RAM-only patch | **Yes**, 3 RAM blocks (`G+0x3c` never written) |
 | [`research/port_reg_dump/`](research/port_reg_dump/) | One in-session snapshot of the port shadow tables, `McAvcYcData` and the per-unit port records, plus `decode_ports.py` | **No** (`/dev/mem` opened read-only) |
 | [`research/enc_if2_test/`](research/enc_if2_test/) | Encoder-only InputFormat 2 probe (`apply`/`putback`), `verify_patch.py` | **Yes**, 2 RAM code blocks. **Expected result: garbage picture.** Research only. |
 | [`research/tools/inputfmt_trace/`](research/tools/inputfmt_trace/) | capstone helpers used for the static findings. Set `AVCAM_BIN` to your own `av-cam.bin` (not included). | No (offline) |
@@ -240,3 +241,30 @@ python3 -I research/port_reg_dump/decode_ports.py <result>/m3og_result.txt
 ## Community testing
 
 This is an **open research repository**. If you have an A7 III on firmware 4.04, test it, compare against stock 8-bit, and open an Issue or Discussion with your original clips, `ffprobe`/grading results and findings. Corrections to anything above are just as welcome.
+
+
+---
+
+## 2026-12-02: 6K-oversampled 1080p (`T3`), 10-bit YC producer search & 4K limits
+
+### 1. 6K-oversampled 1080p (`T3`, [`research/hd_6k_oversample_t3/`](research/hd_6k_oversample_t3/)) — Verified on camera
+- **Mechanism (3 RAM blocks, `G+0x3c` never written):**
+  - `0x63957624` (`pipe1_flag_getter_ret1`: `014b7b44` → `01207047`) forces **Pipeline 1 (RCV only)**, which reads the full-frame 6K sensor in `XAVC S 4K 24p 100M` mode and downsamples internally to `1920×1080`.
+  - `0x63e34209` (`avc_start_4k_24p_100m`) and `0x63e38a94` (`create_ch_4k_24p_100m`) switch the encoder to `H.264 High 4:2:2` (`yuv422p10le`, 10-bit-coded).
+- **Clip verification (`C0001` stock HD 50M vs. `C0003` `T3`, same tripod scene):**
+  - `C0001`: `1920×1080`, `High` (`yuvj420p`), `49.4 Mb/s`, `0` decode errors.
+  - `C0003`: `1920×1080`, `High 4:2:2` (`yuv422p10le`), `94.0 Mb/s`, `0` decode errors (XML sidecar still tags `3840×2160`; lossless `ffmpeg` remux fixes any top-left player/NLE placement).
+- **Quantitative luma sharpness test (16 frames, `frames 30–45`):**
+  - **In-focus Bottle Label:** Gradient Energy `+61.1%` (`5.4377 → 8.7581`), Laplacian Variance **`+202.1%` (`3.02×`, `6.3329 → 19.1310`)**, Temporal Noise `+15.3%`.
+  - **Out-of-focus Fan Mesh:** Gradient Energy `+14.1%`, Laplacian Variance `+33.7%`.
+  - **Flat Wall (Control):** Gradient Energy `-0.5%` (`0.0397 → 0.0395`), Laplacian Variance `-3.1%` (`0.2917 → 0.2826`), confirming the sharpness gain is real optical 6K oversampling rather than noise.
+- **Note on encoder width/height (`1080wh` test):** Patching `0x63e341e8` and `0x63e38a90` from `3840×2160` (`000f7008`) to `1920×1080` (`80073804`) caused the 4K-mode row lookup to miss the patched `High 4:2:2` row and fall back to `High` 8-bit `4:2:0` (`76.2 Mb/s`), so `T3` keeps those lookup keys at `3840×2160`.
+
+### 2. Offline search for a 10-bit YC producer (`av-cam.bin` `4.04`) — Blocked
+- **Lead B (`create_imola_enc_start_param` @ `0x639f12bc–0x639f1536`):** Decoded all `(compress, chroma, depth)` branches. Only `InputFormat` `1`, `2`, `5` are 10-bit; codes `0, 1, 4..7, 0xe, 0x10..0x15` at `0x639f14c0–0x639f1536` are **`CodecType` / `EsFormat`** (`[r4+0x88]`/`[r4+0x89]`), not `InputFormat` (`[r4+0x50]`).
+- **Lead A (`imola_dec_start_param` @ `0x639e8f8a–0x639e8fa8`):** Both `bit_depth = 0` (`0+3`) and `bit_depth = 1` (`1+2`) map to the same `[r4+0x4d] = 3` (AIC 8-bit).
+- **Producer stages (`VFX`, `Spica`, `RCV`, `SyncYCOut`):** Only ever allocate/size `1 B/px` (`comp=1`) or `2 B/px` (`comp=0` 8-bit 4:2:2); no 10-bit YC producer path exists in `av-cam.bin` `4.04`.
+
+### 3. 4K 50p/60p & 4K 30p no-crop feasibility — Blocked
+- **4K 50p/60p:** BIONZ X encoder sits at its ~250 Mpx/s Level 5.1 ceiling in 4K30 (`248.8 Mpx/s`) and 1080p120 (`248.8 Mpx/s`); `av-cam.bin` has no 4K60 drive, encoder row, or Level 5.2.
+- **4K 30p `1.2×` crop:** IMX410 full-width 6K readout (`6080` stride, `455×3300` cycle, `~7.3 µs`/line) is built for 24p (`41.71 ms`). `4K 30p` (`33.37 ms`) uses a `5056×2830` (`1.2×` crop, `455×2640` cycle, `~6.1 µs`/line) drive; all 19 sensor drive columns in `av-cam.bin` (`4.04`) contain no uncropped 4K 30p mode, and pushing full-width readout even `+15%` faster in Open Gate Kit 2 `test 21` caused `lost_sync_seen: 1` / `S-Ele Refresh!`.
