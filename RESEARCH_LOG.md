@@ -357,3 +357,39 @@ The picture pipeline and sensor stay stock.
 - 120p 60M and 100p rows.
 - Higher bitrates.
 - A 1:1 sensor crop mode for sharper 120p, which would need new sensor register lists.
+
+---
+
+## 2026-12-03 – 2026-12-08: Oversampled 1080p 60p from the APS-C 4K readout (`c16`) — in research
+
+Everything (reports, kits, generator, run log) is in [`research/hd_60p_c16_oversample/`](research/hd_60p_c16_oversample/README.md). In short:
+
+### 1. Why c16
+Full-frame 6K is too slow for 60p (see 2026-12-03). The IMX410's **APS-C 4K mode `c16`** reads 3840×2160 **1:1**. Routing APS-C 60p to it (`0x63d42274`: `32 20 → 4c 20`) plus pipeline 1 gave a **clean live view** at c16's stock 29.97p. With v4 timing (`H455 V2640 VdNum1`, DRV_H 528), sensor and DFE **stream 3840×2160 at 59.94p**.
+
+### 2. The ISP rate limiter (`CamCore Start Error 0x820a`)
+At 59.94p the ISP refuses: `0x820a` = status bit 0 of `0xf300047c`.
+- **Refit model:** the post-resize stripe width must be ≤ `192·T − 40` (T = line period in µs). Stock FF HD 60p sits at 99 %; c16 at DRV_H 528 needs 152 %.
+- There are only ever **two ISP stripes**.
+- **Route R1f:** rewrite c16's two front-end (FE) stripe records (`0x63e0f718` / `0x63e10198`) the way 6K→4K does it, with resize ratio 8128 (≈ 2.0). Each stripe is then 1032 / 1024 px wide and the merged size is ~1920×1080.
+- **Result (2026-12-08):** `0x820a` is gone.
+
+### 3. The picture breaks downstream (2026-12-08, runs 2–10)
+**Symptoms:** split, laggy picture at 59.94p, with the AIF4/AIF5 parameter uploads returning `-3` (busy). At stock 29.97p the picture freezes with `Lost CAMOUT_V`.
+
+**What we ruled out:**
+- crop windows;
+- time per frame;
+- the CamCore layout (snapshot in Movie mode matched the design);
+- any firmware-side size (the firmware's derived sizes match the records exactly).
+
+**A/B against stock records:** CAMOUT_V (interrupt event 0x17, handler `0x6394d0d0`) never fires with R1f records.
+
+**Axis bisect:** **horizontal-only resize freezes** (AIF5 busy) and **vertical-only resize is clean**. The only horizontal field that breaks the stock pattern is the right stripe's output x (**875, odd**; all stock values are multiples of 8). **v4** uses 872 (merged width exactly 1920). Not yet run.
+
+### 4. Next
+1. v4 at 29.97p.
+2. v4 at 59.94p.
+3. REC.
+4. The 60p High 4:2:2 200 Mb/s encoder rows (rows already proven at 120p 200 Mb/s and 60p 150 Mb/s).
+

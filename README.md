@@ -8,6 +8,9 @@ Open research repository documenting **RAM-only** video experiments, working mod
 > [!IMPORTANT]
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
 
+> [!NOTE]
+> **🎯 Current goal (in research, not working yet): oversampled 1080p 60p, High 4:2:2 at about 200 Mb/s.** Route: the sensor's **APS-C 4K 1:1 readout (`c16`)** at 59.94p, shrunk 2:1 in both directions in the ISP front end. Sensor and DFE already stream c16 at 59.94p, and the ISP rate limiter (`0x820a`) is passed. The picture still breaks, and on 2026-12-08 we narrowed that to the **horizontal** front-end shrink. Status, every camera run and all kits: [`research/hd_60p_c16_oversample/`](research/hd_60p_c16_oversample/README.md).
+
 ---
 
 ## Index of Researches, Mods & Experiments
@@ -58,7 +61,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **4K `comp=0` uncompressed** | ❌ **Blocked** | `3840×2160` uncompressed 4:2:2 needs `16.59 MB`/frame (exceeds movie pools), and `rc_aic` re-enables AIC every frame. | [RESEARCH_LOG.md](RESEARCH_LOG.md#research-log-what-we-tried) |
 | **4K 50p / 60p (FF or crop)** | ❌ **Blocked** | BIONZ X encoder sits at its ~250 Mpx/s ceiling (Level 5.1) in 4K30 and 1080p120; no 4K60 drive, encoder row, or Level 5.2 exists. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits) |
 | **Full-width (no-crop) 30p, 4K or HD** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). **Confirmed on camera 2026-12-03:** forcing the full-width mode (`0x89`) into HD 30p makes the camera restart, which erases the patch. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
-| **Oversampled 1080p 60p** | ❌ **Blocked** | The 60p sensor-mode selector (`0x63937ebc`) has no full-readout mode; 60p uses the line-skipped drive (column 17). The full readout is too slow even for 30p. Forcing it into 60p **froze the camera** (2026-12-02). | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+| **Oversampled 1080p 60p (full frame)** | ❌ **Blocked** (FF) — 🔬 APS-C route in research | The 60p sensor-mode selector (`0x63937ebc`) has no full-readout mode; 60p uses the line-skipped drive (column 17). The full readout is too slow even for 30p. Forcing it into 60p **froze the camera** (2026-12-02). **This applies to full frame only.** The APS-C 4K 1:1 readout (`c16`) *does* run at 59.94p; see the current goal. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) · [APS-C route](research/hd_60p_c16_oversample/README.md) |
 | **Oversampled 1080p 120p** | ❌ **Blocked** (offline) | 120p uses the line-skipped drive (selector `0x63937ebc` → mode `0x46`/`0x47`, column 17). Dense readouts need ≥2160 rows at ~7.3–12 µs/row = 16–26 ms per frame; a 120p frame is 8.3 ms. | [research/hd_120p_422_200m/](research/hd_120p_422_200m/README.md#can-it-be-oversampled-no) |
 | **APS-C / Super 35 HD as a sharper crop route** | ❌ **Dead end** | Measured 2026-12-03: APS-C HD (1.56× crop) shrunk to full-frame scale has the **same** detail as full-frame HD, so it is a crop of the same line-skipped data, not a denser readout. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
 
@@ -66,6 +69,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 
 | Item | Status | What is missing |
 | :--- | :--- | :--- |
+| **🎯 Oversampled 1080p 60p from APS-C 4K (`c16`)** *(current goal)* | c16 streams at 59.94p; the ISP limiter is passed by a 2× front-end shrink (route R1f). The picture is split/frozen: the vertical shrink works, the horizontal one stalls the stripe pipeline (2026-12-08). Fix candidate v4 built. [Details →](research/hd_60p_c16_oversample/README.md) | Clean picture (v4 run), then REC at 59.94p, then the 4:2:2 200 Mb/s encoder rows. |
 | **Oversampled 30p with a 1.2× crop** | Records clean High 4:2:2 at about 100 Mb/s from the 1.2× crop readout (mode `0x13`, as stock 4K 30p). | The crop narrows the view; more research is needed before publishing. |
 | **60p High 4:2:2 at about 150 Mb/s** | Records clean 59.94p High 4:2:2 at 150 Mb/s. **Not oversampled** (same detail as stock); only colour and compression improve. | Comparison against `hd_comp0` 60p; publishing decision. |
 | **25p oversampled** | Not tested on camera (needs PAL mode). | Camera test. |
@@ -149,6 +153,7 @@ Each run saves its full report in a session folder (path printed at the end). [W
 | `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
 | `research/hd_6k_native_24p/` | **6K-oversampled 1080p 24p in the native HD file**: writeup, comparison photos, RAM-only patch |
 | `research/hd_120p_422_200m/` | **1080p 120p High 4:2:2 at 200 Mb/s**: writeup, benefits, chart proof, comparison photos, RAM-only patch |
+| `research/hd_60p_c16_oversample/` | **Current goal, in research:** oversampled 1080p 60p from the APS-C 4K readout: reports, every camera run, RAM-only research kits |
 | `research/chroma_chart/` | Equal-brightness colour-stripe chart and analyzer that tells real 4:2:2 from upscaled 4:2:0 |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
 | `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
