@@ -23,11 +23,7 @@ Bitrate-matched A/B test on the same scene (`1920×1080`, `60000/1001` fps, `XAV
 | **60p panning cadence (`C0003.MP4`, `540` frames)** | — | **`min=0.353, med=0.764, max=1.780`, near-dups = `0 / 59`** | **100 % unique 59.94p frames, zero drops** |
 | **ISP / CamCore camlog (`v7e`)** | — | **`0x820a=0`, `0x2606=0`, `AIF4=0`, `AIF5=0`, `Lost CAMOUT_V=0`** | **Zero errors** |
 
-### Side-by-Side Comparisons (Left: Stock S35 60p | Right: `v7` `2×2` Oversampled 60p)
-
-![Full Frame 1:1 Side-by-Side (Stock S35 60p vs Oversampled 2x2 60p)](cmp_full_side_by_side.png)
-
-![Full Frame 50/50 Split (Left Half: Stock S35 60p | Right Half: Oversampled 2x2 60p)](cmp_full_split_5050.png)
+### Side-by-Side Crop Comparisons (Left: Stock S35 60p | Right: `v7` `2×2` Oversampled 60p)
 
 ![Center Wall & Seam — 3x Zoom (Left: Stock S35 60p | Right: Oversampled 2x2 60p)](cmp_1_center_wall_3x.png)
 

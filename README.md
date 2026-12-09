@@ -47,8 +47,6 @@ Open research repository documenting **RAM-only** video experiments, working mod
 >
 > Both are 24p only and both have an 8-bit source. Their sharpness figures come from different scenes, so they are **not** directly comparable; a same-scene test is still open.
 
-![Full Frame Side-by-Side: Stock S35 1080p 60p vs. Oversampled 2x2 1080p 60p (hd_60p_c16_fescale_v7)](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/cmp_full_side_by_side.png)
-
 ![Stock S35 1080p 60p vs. Oversampled 2x2 1080p 60p (hd_60p_c16_fescale_v7), Center Wall at 300 %](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/cmp_1_center_wall_3x.png)
 
 ![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
