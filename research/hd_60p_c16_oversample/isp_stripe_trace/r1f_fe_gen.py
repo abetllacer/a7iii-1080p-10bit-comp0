@@ -235,6 +235,105 @@ def set_crop(L, R, nl=None, nr=None):
             n[CROP_A] = n[CROP_B] = "output crop window (split = middle of overlap, even)"
 
 
+def apply_v7(res, ratio_h):
+    """v7 (2026-12-09): exact closed-form fixes for all 4+1 FE/ISP blockers:
+      1. CamDcv1 (+0x2c4/+0x2c8/+0x2cc/+0x2d0): exact W_full/outH shading grid & -0xC000 seam wrap.
+      2. CamArc  (R[+0x210]): exact right-stripe resizer H initial phase = (ee * ratio_h) % 16384.
+      3. CamDev1 (+0x468_hi/+0x464_hi/+0x454_hi) + Blk0600 (+0x376): exact stitch crop & half-width window.
+      4. CamDev2 (+0x4e2..+0x528) + FE hdr PFR (+0x0d4/+0x0d8/+0x0dc): exact ÷6 horizontal PFR geometry.
+    """
+    L, R = res["L"]["new"], res["R"]["new"]
+    nl, nr = res["L"]["notes"], res["R"]["notes"]
+    out_w_l, out_w_r = res["L"]["out_w"], res["R"]["out_w"]
+    out_h_l = res["L"]["out_h"]
+    ee = R[0x0ee // 2]
+    w_full = ee + out_w_r
+    l_x0 = -4 if L[0x49c // 2] == 0x3ffc else 0
+
+    # 1. CamDcv1 (MMIO 0x13018 / 0x13020 / 0x13024 / 0x13028)
+    cc_hi = (100 * 65536) // (w_full - 1)
+    v_step = (3 * 65536) // out_h_l
+    c8_l = cc_hi // 2 + 8
+    c4_lo = (-ee) % 50
+    c8_r = c8_l + (ee // 50) * cc_hi - 49152
+    assert 0 <= c8_r < 0x10000, f"CamDcv1 c8_r out of range: {c8_r}"
+    for arr, notes in ((L, nl), (R, nr)):
+        arr[0x2ce // 2] = cc_hi
+        notes[0x2ce] = f"v7 CamDcv1 H step = floor(100*65536/(W_full-1)) for W_full={w_full}"
+        arr[0x2d2 // 2] = v_step
+        notes[0x2d2] = f"v7 CamDcv1 V step = floor(3*65536/outH) for outH={out_h_l}"
+    L[0x2c8 // 2] = c8_l
+    nl[0x2c8] = "v7 CamDcv1 L initial H coord"
+    R[0x2c4 // 2] = c4_lo
+    nr[0x2c4] = "v7 CamDcv1 R (-ee) % 50"
+    R[0x2c8 // 2] = c8_r
+    nr[0x2c8] = "v7 CamDcv1 R initial H coord = c8_L + (ee//50)*cc_hi - 0xC000"
+
+    # 2. CamArc (MMIO 0x11218) right-stripe resizer H initial phase
+    p210 = (ee * ratio_h) % 16384
+    R[0x210 // 2] = p210
+    nr[0x210] = f"v7 CamArc R H phase = ({ee}*{ratio_h}) % 16384"
+
+    # 3. CamDev1 stitch crop (+0x468_hi / +0x464_hi / +0x454_hi), window widths (+0x47a/+0x47e/+0x482),
+    #    lead-in header (+0x6c/+0x94/+0x70/+0x98/+0x78/+0xa0), + Blk0600 half-width (+0x376)
+    if l_x0 == -4:
+        L[0x06c // 2] = out_w_l + 4
+        L[0x094 // 2] = out_w_l + 4
+        L[0x070 // 2] = 4
+        L[0x098 // 2] = 4
+        L[0x078 // 2] = 16
+        L[0x0a0 // 2] = 16
+        R[0x06c // 2] = out_w_r + 4
+        R[0x094 // 2] = out_w_r + 4
+        for o in (0x06c, 0x094, 0x070, 0x098, 0x078, 0x0a0):
+            nl[o] = "v7 lead-in header (matches Run 19/20 lead_blocks)"
+        for o in (0x06c, 0x094):
+            nr[o] = "v7 lead-in header (matches Run 19/20 lead_blocks)"
+        set_crop(L, R, nl, nr)
+    L[0x46a // 2] = L[0x4d8 // 2] - l_x0
+    nl[0x46a] = "v7 CamDev1 L stitch end = L[0x4d8] - L_x0"
+    R[0x466 // 2] = R[0x4d4 // 2] - ee
+    nr[0x466] = "v7 CamDev1 R stitch start = R[0x4d4] - ee"
+    r_m = L[0x456 // 2] + (R[0x45a // 2] - L[0x45a // 2])
+    R[0x456 // 2] = r_m
+    nr[0x456] = "v7 CamDev1 R margin = L_margin + (R_end - L_end)"
+    for side, arr, notes, ow in (("L", L, nl, out_w_l), ("R", R, nr, out_w_r)):
+        arr[0x376 // 2] = ow // 2 - 50
+        notes[0x376] = "v7 Blk0600 half-width = outW/2 - 50"
+        for o, d in ((0x47a, -124), (0x47e, -142), (0x482, -86)):
+            arr[o // 2] = ow + d
+            notes[o] = f"v7 CamDev1 window width = outW {d:+d} (Run 20 window_blocks)"
+
+    # 4. CamDev2 ÷6 PFR horizontal (+0x4e2..+0x528) + FE header PFR (+0x0d4/+0x0d8/+0x0dc)
+    p518_l = out_w_l // 6 - (1 if out_w_l % 6 else 0)
+    p518_r = out_w_r // 6
+    for side, arr, notes, w in (("L", L, nl, p518_l), ("R", R, nr, p518_r)):
+        arr[0x518 // 2] = w
+        arr[0x4e2 // 2] = w + 15
+        arr[0x528 // 2] = w + 16
+        arr[0x4ea // 2] = w + 5
+        arr[0x4fa // 2] = w + 6
+        arr[0x4f2 // 2] = (w - 1) if side == "L" else (w + 5)
+        for o in (0x518, 0x4e2, 0x528, 0x4ea, 0x4fa, 0x4f2):
+            notes[o] = f"v7 CamDev2 ÷6 H (base={w})"
+        arr[0x0dc // 2] = ((w + 6 + 7) // 8) * 8
+        notes[0x0dc] = "v7 FE hdr PFR ÷6 stride"
+        arr[0x0d4 // 2] = (((arr[0x0d0 // 2] // 6) - 8) // 8) * 8
+        notes[0x0d4] = "v7e FE hdr PFR ÷6 active width (AIF5 line bytes, 160 on 8128)"
+    p514_r = (ee - (52 if l_x0 == -4 else 56)) // 6
+    d8_r = p514_r & ~7
+    fc_r = p514_r - d8_r
+    R[0x514 // 2] = p514_r
+    R[0x4fc // 2] = fc_r
+    R[0x524 // 2] = 14989 - 4 * p514_r
+    R[0x0d8 // 2] = d8_r
+    nr[0x514] = "v7 CamDev2 R ÷6 start = (ee - 52)//6"
+    nr[0x4fc] = "v7 CamDev2 R ÷6 align rem = 514_R - d8_R"
+    nr[0x524] = "v7 CamDev2 R ÷6 phase = 14989 - 4*514_R"
+    nr[0x0d8] = "v7 FE hdr PFR R ÷6 start (floor8)"
+    return res
+
+
 def total_width(L, R):
     """Same formula as 0x63cc9974 (stripe merge)."""
     s16 = lambda v: v - 0x10000 if v & 0x8000 else v  # noqa: E731
@@ -271,6 +370,7 @@ def main():
     ap.add_argument("--lead-in-only", choices=("x", "flags"), help="v5b bisect: keep one lead-in group (implies --lead-in)")
     ap.add_argument("--keep-flags", default="", help="v5c: with --lead-in-only x, also keep these flag-group offsets (comma hex, e.g. 0x498)")
     ap.add_argument("--d0-align", type=int, default=1, help="v6: floor each stripe width (+0x0d0) to a multiple (32 = 64-byte lines)")
+    ap.add_argument("--v7", action="store_true", help="v7: apply exact CamDcv1, CamArc +0x210, CamDev1 stitch crop, Blk0600 +0x376, and CamDev2/AIF5 PFR ÷6 H fixes")
     ap.add_argument("--axis", choices=("both", "h", "v"), default="both", help="bisect: resize one axis only")
     a = ap.parse_args()
     rv = a.ratio_v or a.ratio
@@ -280,6 +380,8 @@ def main():
         restrict_axis(res, a.axis)
     if a.lead_in_only:
         restrict_lead_in(res, a.lead_in_only, tuple(int(x, 16) for x in a.keep_flags.split(",") if x))
+    if a.v7:
+        apply_v7(res, a.ratio)
     L, R = res["L"]["new"], res["R"]["new"]
     tw = total_width(L, R)
     print(f"ratio H {a.ratio} ({a.ratio / 4096:.4f})  V {rv} ({rv / 4096:.4f})")
