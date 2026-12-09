@@ -27,7 +27,7 @@
 
 ## What the camera runs showed
 
-All runs are **live view only** (no REC). Every run ended with `putback` and a `dump` showing `VERDICT READY (stock)`.
+Runs 1–21 were **live view only** (no REC); `v7d` and `v7e` verified full on-camera recording (`C0001.MP4`, `C0003.MP4`). Every run ended with `putback` and a `dump` showing `VERDICT READY (stock)`.
 
 | When | Kit | Result | What it told us |
 |---|---|---|---|

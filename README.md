@@ -3,7 +3,7 @@
 Open research repository documenting **RAM-only** video experiments, working mods, and verified hardware/firmware limits on the Sony A7 III (`ILCE-7M3`, firmware `4.04`).
 
 > [!CAUTION]
-> **Not true 10-bit.** All working mods record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
+> **Not true 10-bit.** The High 4:2:2 mods (`hd_comp0`, `T3`, `hd_6k_native_24p`, `hd_120p_422_200m`) record **H.264 High 4:2:2 10-bit-coded (`yuv422p10le`)**, **but the image reaching the encoder is still 8-bit** (256 levels). Static analysis of `av-cam.bin` (`4.04`) confirmed no 10-bit YC producer path exists in the firmware. [Why →](RESEARCH_LOG.md#2026-12-02-6k-oversampled-1080p-t3-10-bit-yc-producer-search--4k-limits)
 
 > [!IMPORTANT]
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
@@ -47,6 +47,8 @@ Open research repository documenting **RAM-only** video experiments, working mod
 >
 > Both are 24p only and both have an 8-bit source. Their sharpness figures come from different scenes, so they are **not** directly comparable; a same-scene test is still open.
 
+![Full Frame Side-by-Side: Stock S35 1080p 60p vs. Oversampled 2x2 1080p 60p (hd_60p_c16_fescale_v7)](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/cmp_full_side_by_side.png)
+
 ![Stock S35 1080p 60p vs. Oversampled 2x2 1080p 60p (hd_60p_c16_fescale_v7), Center Wall at 300 %](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/cmp_1_center_wall_3x.png)
 
 ![Stock 1080p vs. Patched T3 Sharpness Comparison](research/hd_6k_oversample_t3/T3_vs_Stock_1080p_Crop_Comparison.png)
@@ -66,13 +68,13 @@ Open research repository documenting **RAM-only** video experiments, working mod
 | **Full-width (no-crop) 30p, 4K or HD** | ❌ **Blocked** | IMX410 full-width 6K readout (`7.3 µs`/line) exceeds 30p's `33.37 ms` frame budget (`1.2×` `5056×2830` crop used instead; `+15%` speedup in `test 21` lost sync). **Confirmed on camera 2026-12-03:** forcing the full-width mode (`0x89`) into HD 30p makes the camera restart, which erases the patch. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
 | **Oversampled 1080p 60p (full frame)** | ❌ **Blocked** (FF) — ✅ **APS-C / Super 35 working!** | Full-Frame 6K (`6000×3376`) readout takes `24.62 ms` (`40.6 fps` max) and cannot physically fit inside `59.94p`'s `16.68 ms` budget. **APS-C / Super 35 `2×2` oversampled 1080p 59.94p (`c16`) IS now working and verified on camera!** | [hd_60p_c16_fescale_v7](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md) |
 | **Oversampled 1080p 120p** | ❌ **Blocked** (offline) | 120p uses the line-skipped drive (selector `0x63937ebc` → mode `0x46`/`0x47`, column 17). Dense readouts need ≥2160 rows at ~7.3–12 µs/row = 16–26 ms per frame; a 120p frame is 8.3 ms. | [research/hd_120p_422_200m/](research/hd_120p_422_200m/README.md#can-it-be-oversampled-no) |
-| **APS-C / Super 35 HD as a sharper crop route** | ❌ **Dead end** | Measured 2026-12-03: APS-C HD (1.56× crop) shrunk to full-frame scale has the **same** detail as full-frame HD, so it is a crop of the same line-skipped data, not a denser readout. | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
+| **Stock APS-C / Super 35 HD as a sharper crop route** | ❌ **Dead end** *(stock)* | Measured 2026-12-03: stock APS-C HD (1.56× crop) shrunk to full-frame scale has the **same** detail as full-frame HD, because stock APS-C HD still uses line-skipped readout. *(Fixed by `hd_60p_c16_fescale_v7`, which switches APS-C 60p to the 1:1 `3840×2160` `c16` readout.)* | [RESEARCH_LOG.md](RESEARCH_LOG.md#2026-12-03-6k-oversampled-1080p-in-the-native-hd-file) |
 
-### 🔬 In Research (works in private tests, not published yet)
+### 🔬 Next in Research (not published yet)
 
 | Item | Status | What is missing |
 | :--- | :--- | :--- |
-| **🎯 Oversampled 1080p 60p + High 4:2:2 200 Mb/s** | **Oversampled 1080p 59.94p (`hd_60p_c16_fescale_v7`) is now WORKING & verified on camera** (`+51 %` H / `+39 %` V sharpness, zero seam, `0 / 59` dropped frames, zero camlog errors). [Details →](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md) | Combining `hd_60p_c16_fescale_v7` with the proven High 4:2:2 200 Mb/s encoder rows. |
+| **Stacking High 4:2:2 200 Mb/s onto Oversampled 1080p 60p** | Oversampled 1080p 59.94p (`hd_60p_c16_fescale_v7`) is already **unlocked & working** at stock 50M. [Guide →](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md) | Combining `hd_60p_c16_fescale_v7` with the proven High 4:2:2 200 Mb/s encoder rows. |
 | **Oversampled 30p with a 1.2× crop** | Records clean High 4:2:2 at about 100 Mb/s from the 1.2× crop readout (mode `0x13`, as stock 4K 30p). | The crop narrows the view; more research is needed before publishing. |
 | **60p High 4:2:2 at about 150 Mb/s** | Records clean 59.94p High 4:2:2 at 150 Mb/s. **Not oversampled** (same detail as stock); only colour and compression improve. | Comparison against `hd_comp0` 60p; publishing decision. |
 | **25p oversampled** | Not tested on camera (needs PAL mode). | Camera test. |
@@ -85,7 +87,7 @@ All findings, failed routes, and evidence: **[RESEARCH_LOG.md](RESEARCH_LOG.md)*
 
 ## Quick Start: `hd_comp0` (1080p Uncompressed 4:2:2, 24p–60p)
 
-*(For 6K-oversampled 1080p 24p in the normal HD file, see [`research/hd_6k_native_24p/README.md`](research/hd_6k_native_24p/README.md). For the older `T3` mod (4K container), see [`research/hd_6k_oversample_t3/README.md`](research/hd_6k_oversample_t3/README.md).)*
+*(Looking for a different working mod? See **[Oversampled 1080p 60p (`hd_60p_c16_fescale_v7`)](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md)**, **[6K-oversampled 1080p 24p (`hd_6k_native_24p`)](research/hd_6k_native_24p/README.md)**, **[1080p 120p High 4:2:2 200 Mb/s (`hd_120p_422_200m`)](research/hd_120p_422_200m/README.md)**, or the older **[`T3` 4K-container mod](research/hd_6k_oversample_t3/README.md)**.)*
 
 ### 1. Prepare the camera (once)
 1. Menu:
@@ -156,7 +158,7 @@ Each run saves its full report in a session folder (path printed at the end). [W
 | `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
 | `research/hd_6k_native_24p/` | **6K-oversampled 1080p 24p in the native HD file**: writeup, comparison photos, RAM-only patch |
 | `research/hd_120p_422_200m/` | **1080p 120p High 4:2:2 at 200 Mb/s**: writeup, benefits, chart proof, comparison photos, RAM-only patch |
-| `research/hd_60p_c16_oversample/` | **Current goal, in research:** oversampled 1080p 60p from the APS-C 4K readout: reports, every camera run, RAM-only research kits |
+| `research/hd_60p_c16_oversample/` | **✅ UNLOCKED & WORKING (`v7e`):** true `2×2` oversampled 1080p 59.94p from APS-C 4K (`c16`) readout — full writeup, side-by-side comparisons, and RAM-only kit (`hd_60p_c16_fescale_v7/`) |
 | `research/chroma_chart/` | Equal-brightness colour-stripe chart and analyzer that tells real 4:2:2 from upscaled 4:2:0 |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
 | `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |
