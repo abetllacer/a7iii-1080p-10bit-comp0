@@ -49,6 +49,35 @@ GRID_V = [0x0d6, 0x0de, 0x4e0, 0x4e8, 0x4f0, 0x4f4, 0x4f8, 0x506, 0x51a]
 RESIZED_COPY = {"L": [0x05c, 0x070, 0x098, 0x31c, 0x320, 0x3b6, 0x49c, 0x4a0, 0x4a4, 0x4a8, 0x4ac],
                 "R": [0x31e]}
 X_OFF_R_MORE = [0x49c, 0x4a0, 0x4a4, 0x4a8, 0x4ac]   # R: = right-stripe output x (c16 1736, 6K 1912, 5K 1840)
+# v5 (2026-12-08, after run 12): left-stripe lead-in. Every two-stripe mode except c16 (6K, 5K and the unresized
+# HD60/S60 records) starts the left stripe at x = -4 (14-bit 16380 at +0x354 and +0x49c..+0x4ac, 15-bit half 32766
+# at +0x3b4) with +0x070/+0x098 = 4; c16 has 0 there. RESIZED_COPY["L"] holds all of these except +0x354/+0x3b4.
+LEAD_IN_L = [0x354, 0x3b4]
+# v5b bisect (after run 13: lead-in cured the AIF stall but brought 0x820a at 29.97p): the two lead-in groups.
+LEAD_GROUPS = {"x": {"L": [0x354, 0x3b4, 0x3b6, 0x49c, 0x4a0, 0x4a4, 0x4a8, 0x4ac], "R": []},
+               "flags": {"L": [0x05c, 0x070, 0x098, 0x31c, 0x320, 0x498], "R": [0x31e, 0x498]}}
+
+
+def restrict_lead_in(res, keep, keep_flags=()):
+    """Keep only one lead-in group (x = -4 fields, or margin/flag fields incl. +0x498 out+4); the other goes back
+    to the v3/v4 value (c16 stock, or out_w for +0x498). Crop windows are recomputed."""
+    drop = "flags" if keep == "x" else "x"
+    for side in "LR":
+        r = res[side]
+        for o in LEAD_GROUPS[drop][side]:
+            if o in keep_flags:
+                r["notes"][o] = r["notes"].get(o, "") + " (kept: v5c subset)"
+                continue
+            if o == 0x498:
+                r["new"][o // 2] = r["out_w"]
+                r["notes"][o] = "out_w (c16 rule, lead-in group x only)"
+            else:
+                r["new"][o // 2] = r["stock"][o // 2]
+                r["notes"][o] = f"stock (lead-in group {keep} only)"
+    set_crop(res["L"]["new"], res["R"]["new"], res["L"]["notes"], res["R"]["notes"])
+    return res
+
+
 OUT_PLUS = 0x498                                      # = out_w + 4 when resized (6K, 5K), out_w unresized (c16)
 # Output crop windows (global x): L [+0x4d4, +0x4d8], R [+0x4d4, +0x4d8]
 #   L start = L.a0 - L.98; R start = R.x + R.a0 - R.98; ends = start + d0
@@ -101,9 +130,10 @@ def floor_to(v, m):
     return int(v) // m * m
 
 
-def build(ratio_h, ratio_v, resized_flags=False, x_align=1):
+def build(ratio_h, ratio_v, resized_flags=False, x_align=1, lead_in=False, d0_align=1):
     """resized_flags=True adds RESIZED_COPY and +0x498 = out+4 (v2). Camera run 3 (v2) brought 0x820a back,
     so the default (v3) leaves them stock: geometry fixes only (crop windows, R x)."""
+    resized_flags = resized_flags or lead_in
     cls = classify()
     res = {}
     for side in "LR":
@@ -112,6 +142,9 @@ def build(ratio_h, ratio_v, resized_flags=False, x_align=1):
         new = list(st)
         in_w, in_h = st[IN_W // 2], st[IN_H // 2]
         out_w = floor_to(in_w * 4096 / ratio_h, 8)
+        # v6 (after run 16): AIF4 size[2064] = 2 x L stripe 1032 fails at 59.94p; keep the stripe (+0x0d0) a multiple
+        # of d0_align px (post-H fields shift with out_w, so +0x0d0 = stock + out_w - stock out_w).
+        out_w -= (st[0x0d0 // 2] + out_w - st[OUT_W // 2]) % d0_align
         out_h = floor_to(in_h * 4096 / ratio_v, 4)
         d = {"H": out_w - st[OUT_W // 2], "V": out_h - st[OUT_H // 2]}
         notes = {}
@@ -149,6 +182,10 @@ def build(ratio_h, ratio_v, resized_flags=False, x_align=1):
             for o in RESIZED_COPY[side]:
                 new[o // 2] = k6[o // 2]
                 notes[o] = "resized-mode value (6K = 5K), copied from 6K"
+        if lead_in and side == "L":
+            for o in LEAD_IN_L:
+                new[o // 2] = k6[o // 2]
+                notes[o] = "left-stripe lead-in x = -4 (all modes but c16), copied from 6K"
         if side == "R":
             for o in X_OFF_R_MORE:
                 new[o // 2] = new[0x0ee // 2]
@@ -230,12 +267,19 @@ def main():
     ap.add_argument("--json")
     ap.add_argument("--resized-flags", action="store_true", help="v2: also copy the 6K resized-mode values (+0x498 = out+4)")
     ap.add_argument("--x-align", type=int, default=1, help="v4: round the right-stripe output x down to a multiple (8 = stock-like)")
+    ap.add_argument("--lead-in", action="store_true", help="v5: --resized-flags + left-stripe x = -4 (+0x354/+0x3b4) as in every non-c16 mode")
+    ap.add_argument("--lead-in-only", choices=("x", "flags"), help="v5b bisect: keep one lead-in group (implies --lead-in)")
+    ap.add_argument("--keep-flags", default="", help="v5c: with --lead-in-only x, also keep these flag-group offsets (comma hex, e.g. 0x498)")
+    ap.add_argument("--d0-align", type=int, default=1, help="v6: floor each stripe width (+0x0d0) to a multiple (32 = 64-byte lines)")
     ap.add_argument("--axis", choices=("both", "h", "v"), default="both", help="bisect: resize one axis only")
     a = ap.parse_args()
     rv = a.ratio_v or a.ratio
-    res = build(a.ratio, rv, a.resized_flags, a.x_align)
+    a.lead_in = a.lead_in or bool(a.lead_in_only)
+    res = build(a.ratio, rv, a.resized_flags, a.x_align, a.lead_in, a.d0_align)
     if a.axis != "both":
         restrict_axis(res, a.axis)
+    if a.lead_in_only:
+        restrict_lead_in(res, a.lead_in_only, tuple(int(x, 16) for x in a.keep_flags.split(",") if x))
     L, R = res["L"]["new"], res["R"]["new"]
     tw = total_width(L, R)
     print(f"ratio H {a.ratio} ({a.ratio / 4096:.4f})  V {rv} ({rv / 4096:.4f})")
@@ -262,7 +306,7 @@ def main():
     print(f"  left stock for review: {', '.join(hex(o) for o in REVIEW)}")
     if a.json:
         doc = {
-            "axis": a.axis, "x_align": a.x_align, "ratio_h": a.ratio, "ratio_v": rv, "total_width": tw, "height": L[0xd2 // 2],
+            "axis": a.axis, "x_align": a.x_align, "lead_in": a.lead_in, "lead_in_only": a.lead_in_only, "keep_flags": a.keep_flags, "d0_align": a.d0_align, "ratio_h": a.ratio, "ratio_v": rv, "total_width": tw, "height": L[0xd2 // 2],
             "records": {s: {"va": hex(C16[s]), "fields": [
                 {"off": hex(o), "stock": res[s]["stock"][o // 2], "new": res[s]["new"][o // 2],
                  "why": res[s]["notes"].get(o, "")}

@@ -9,7 +9,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
 
 > [!NOTE]
-> **🎯 Current goal (in research, not working yet): oversampled 1080p 60p, High 4:2:2 at about 200 Mb/s.** Route: the sensor's **APS-C 4K 1:1 readout (`c16`)** at 59.94p, shrunk 2:1 in both directions in the ISP front end. Sensor and DFE already stream c16 at 59.94p, and the ISP rate limiter (`0x820a`) is passed. The picture still breaks, and on 2026-12-08 we narrowed that to the **horizontal** front-end shrink. Status, every camera run and all kits: [`research/hd_60p_c16_oversample/`](research/hd_60p_c16_oversample/README.md).
+> **🎯 Current goal (in research, not working yet): oversampled 1080p 60p, High 4:2:2 at about 200 Mb/s.** Route: the sensor's **APS-C 4K 1:1 readout (`c16`)** at 59.94p, shrunk 2:1 in both directions in the ISP front end. Sensor and DFE already stream c16 at 59.94p, and the ISP rate limiter (`0x820a`) is passed. The horizontal shrink now gives a moving but glitchy picture; on 2026-12-09 the remaining fault was narrowed to the ISP's PFR stage, whose mode is set only in hardware registers. **Paused** at a built, not-yet-run read-only register dump. Status, every camera run and all kits: [`research/hd_60p_c16_oversample/`](research/hd_60p_c16_oversample/README.md).
 
 ---
 

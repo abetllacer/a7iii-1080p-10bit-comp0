@@ -11,15 +11,15 @@
 - **New route:** the sensor's **APS-C 4K mode (`c16`)** reads a 3840×2160 area **1:1** (no skipping). Shrunk 2:1 in both directions, that gives a true **2×2-oversampled 1920×1080**, at the cost of the APS-C crop (1.5×).
 - **Encoder side:** already proven on this camera. High 4:2:2 recorded at 150 Mb/s at 60p, and at 200 Mb/s at 120p ([`hd_120p_422_200m`](../hd_120p_422_200m/)). The open problem is getting a clean c16 picture at 60p into the encoder.
 
-## Where it stands (2026-12-08)
+## Where it stands (2026-12-09) — paused
 
 | # | Step | Status |
 |---|---|---|
 | 1 | Route APS-C 60p to the c16 sensor mode (`0x63d42274`: `32 20 → 4c 20`) and pipeline 1 | ✅ Clean live view at c16's stock 29.97p (4-block probe, 2026-12-03) |
 | 2 | Run c16 at 59.94p (sensor + DFE timing) | ✅ Sensor and DFE stream 3840×2160 at 59.94p (`hd_60p_c16_50m_control` v4: +219 frames in lockstep) |
 | 3 | ISP per-stripe rate limiter (`CamCore Start Error 0x820a`) | ✅ Passed by shrinking each stripe ~2× in the front end (FE): route **R1f** (`hd_60p_c16_fescale`) |
-| 4 | Clean picture from the shrunk stripes | 🔶 **Current step.** The horizontal shrink stalls the stripe pipeline; the vertical shrink works. Fix candidate (v4) built, not run yet |
-| 5 | Clean picture at 59.94p | ⬜ Kit built (`hd_60p_c16_fescale_x8`), waits for step 4 |
+| 4 | Clean picture from the shrunk stripes | 🔶 **Current step.** The H shrink now gives a **moving but glitchy** picture (run 14: left-stripe lead-in x = −4). The AIF5 / `0x2606` loop remains; its cause is narrowed to hardware-only PFR settings (see below) |
+| 5 | Clean picture at 59.94p | 🔶 Run 16: moving, split/glitchy at 59.94p (AIF4 + AIF5 errors); waits for step 4 |
 | 6 | Press REC: c16 59.94p records | ⬜ |
 | 7 | 60p High 4:2:2 200 Mb/s encoder rows on top | ⬜ (rows proven separately; not combined yet) |
 
@@ -42,31 +42,56 @@ All runs are **live view only** (no REC). Every run ended with `putback` and a `
 | 12-08 run 6 | R1f v3, snapshot taken in Movie mode | split | The CamCore layout block is exactly as designed (1923×1080 from 1032 + 1024 stripes) |
 | 12-08 runs 7/8 | `hd_c16_t30_base` vs `hd_c16_fescale_t30` (A/B) | base clean / R1f frozen | Only the FE records differ; with them the CAMOUT_V event (0x17) never fires |
 | 12-08 runs 9/10 | `hd_c16_t30_honly` / `hd_c16_t30_vonly` | **H-only frozen** (AIF5 busy) / **V-only clean** | The **horizontal** FE shrink is what breaks it |
+| 12-08 run 11 | `hd_c16_t30_x8` (v4, right-stripe x 872) | frozen | The odd x (875) was not the bug |
+| 12-08 run 12 | `hd_c16_t30_h6281` (H-only at the 6K ratio 6281/4096) | frozen | Not the ratio |
+| 12-08 run 13 | `hd_c16_t30_h6281l` (+ full 6K-style lead-in) | stall gone, **`0x820a`** back | The lead-in matters; part of it trips the limiter |
+| 12-08 run 14 | `hd_c16_t30_h6281lx` (+ lead-in **x = −4 only**) | **first moving H-resized picture**, glitchy; AIF5 -3 size[320] + `0x2606` | x = −4 lets the H-resized stripes flow |
+| 12-08 run 15 | `hd_c16_t30_h6281lf` (+ lead-in flags/margins only) | frozen, `0x820a` | The flags group trips the limiter |
+| 12-08 run 16 | `hd_60p_c16_fescale_lx` (59.94p, both axes + x = −4) | moving, split/glitchy; AIF4 size[2064] + AIF5 | Same picture class at 59.94p |
+| 12-09 | `camcore_dump` A/B/C (stock APS-C HD 60p / stock FF 4K 24p / run-14 kit) | read-only | AIF5 = W2, the per-stripe **PFR** write-back; its size = FE record `+0xd4` (never patched: 320) |
+| 12-09 run 17 | `hd_c16_t30_h6281lxp` (run 14 + PFR fields scaled: 320→208, 360→232, R x 280→184) | glitchy, AIF5 -3 **size[208]** | `+0xd4` sets W2's size, but the width was not the cause |
+| 12-09 runs 18/19 | `hd_c16_t30_h6281lxt` / `lxtr` (+ 6K-style post-resize lead-in: L total 1388, x 4, margin 16; lxtr also R +4) | glitchy, unchanged | Reached CamCore exactly like 6K; not the cause |
 
-**Prime suspect now:** the right stripe's output x position. R1f set it to **875 (odd)**; every stock value is a multiple of 8 (1736; half-value field 868). **v4** rounds it down to **872** (and 436), which also makes the merged picture exactly **1920×1080**. The full reasoning is in [`HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md`](HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md) §9.
+## What 12-09 established
 
-## Next runs
+- **AIF5 = AIF channel W2**, the per-stripe **PFR** write-back (`CamCore::TanzPfrImage`), read back by R1. `ParamSetError 0x2606` is the same event: W2's error base is `0x2600`, and `-3` means the channel is still busy when re-armed.
+- **CamCore is a static object at `0x640c92c8`.** Six `CamAif` objects at `+0x6c4..+0x7b4`, then CamNrMov `+0x3d0`, CamNrStl `+0x444`, CamSigMov `+0x4b8`, Rdc R0/W0/W1. A read-only dump of it (`camcore_dump/`) works on the camera.
+- **W2's size comes straight from the FE stripe record** (`+0xd4` PFR out w×h, `+0xd8` R x start, `+0xdc` PFR w×h with margin). The firmware copies these halfwords without arithmetic (`0x637765d4`). Run 17 proved it: W2 then armed at 208.
+- **All RAM-side geometry now matches the stock 6K→4K pattern** apart from sizes (PFR fields, post-resize lead-in, resize ratios). The glitches and the W2 stall did not change.
+- **The PFR unit's mode is a hardware write.** `0x6377da58` picks mode 0–4 from runtime flags and writes it to `0xf3000c04` (+ `c30/c34/c68/ce0`) through the object's ISP base. No RAM dump can show it.
+- Baseline: stock c16 without resize (run 7) is clean with **no** AIF lines, so W2/PFR work with c16's own geometry (2080 → 320, ÷6.5; 6K→4K uses 1968 → 328, ÷6.0).
 
-1. `hd_c16_t30_x8`: v4 records at stock 29.97p. Clean → the odd x was the bug.
-2. `hd_60p_c16_fescale_x8`: v4 at 59.94p.
-3. If both are clean: REC at 59.94p, then add the 4:2:2 200 Mb/s encoder rows.
+Full reasoning: [`HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md`](HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md) (§9 and the 2026-12-09 sections).
+
+## Next step (paused here)
+
+`isp_reg_dump/` is built and offline-tested (13/13) but **not run**. It is the project's first hardware-register read: 22 firmware-used registers (PFR banks 0/1, AIF W1/W2), `mmap2` `PROT_READ` behind a live-base gate. Plan: stock FF 4K 24p first, then `hd_c16_t30_base` (clean c16), then `hd_c16_t30_h6281lxtr`. If the PFR mode differs between clean c16 and the kit, that is the fix target. If not, the cause is in the per-frame register lists and this route stays paused.
+
+Built but not run: `hd_60p_c16_fescale_lxa` (run 16 + left stripe 1024), `hd_c16_t30_h6281xw/xf/xm` (lead-in x + one flag subset each).
 
 ## Folder map
 
 | Folder / file | What it is |
 |---|---|
-| [`HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md`](HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md) | **Main report**: every route, the budget model, the stripe trace, and runs 1–10 (§9) |
+| [`HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md`](HD_60P_OVERSAMPLE_ROUTES_2026-12-08.md) | **Main report**: every route, the budget model, the stripe trace, runs 1–16 (§9) and the 12-09 sections (AIF5/PFR trace, CamCore dumps, runs 17–19) |
 | [`HD_60P_OVERSAMPLE_FEASIBILITY_2026-12-03.md`](HD_60P_OVERSAMPLE_FEASIBILITY_2026-12-03.md) | First feasibility study: why c16 is the candidate |
 | [`HD_60P_C16_HANDOFF_2026-12-03.md`](HD_60P_C16_HANDOFF_2026-12-03.md) | 12-03 log: v1–v4, PAL 50p, split tests, limiter-off test |
 | [`C16_0x820a_LIMITER_TRACE_2026-12-03.md`](C16_0x820a_LIMITER_TRACE_2026-12-03.md) | Static trace of the `0x820a` ISP rate limiter |
 | `IMX410_REGLIST_MATRIX_2026-12-08.txt` | Sensor register table decoded from `av-cam.bin` 4.04 |
 | `isp_stripe_trace/` | FE stripe records: Unicorn lookups, field diffs, and the **R1f record generator** `r1f_fe_gen.py` (`--ratio`, `--axis h/v`, `--x-align 8`) + tests |
 | `hd_60p_c16_fescale/` | R1f at 59.94p (v3; v1/v2 kept in subfolders) |
-| `hd_60p_c16_fescale_x8/` | R1f **v4** at 59.94p (next) |
+| `hd_60p_c16_fescale_x8/` | R1f v4 at 59.94p |
 | `hd_c16_fescale_t30/` | R1f v3 records at stock 29.97p (diagnostic) |
 | `hd_c16_t30_base/` | Same, with stock records (A/B baseline) + `ab_diff.py` (compares two k2dump snapshots) and the run 7/8 diff |
 | `hd_c16_t30_honly/`, `hd_c16_t30_vonly/` | Axis bisect kits |
-| `hd_c16_t30_x8/` | R1f **v4** at stock 29.97p (next) |
+| `hd_c16_t30_x8/` | R1f v4 at stock 29.97p (run 11) |
+| `hd_c16_t30_h6281/`, `_h6281l/`, `_h6281lx/`, `_h6281lf/` | Runs 12–15: H-only at ratio 6281, lead-in bisect |
+| `hd_c16_t30_h6281xw/`, `_xf/`, `_xm/` | Lead-in x + one flag subset each (built, not run) |
+| `hd_60p_c16_fescale_lx/`, `_lxa/` | Run 16 (59.94p + x = −4); `lxa` = + left stripe 1024 (built, not run) |
+| `hd_c16_t30_h6281lxp/` | Run 17: run 14 + PFR fields scaled (`pfr_blocks.py`) |
+| `hd_c16_t30_h6281lxt/`, `_lxtr/` | Runs 18/19: + 6K-style post-resize lead-in (`lead_blocks.py`) |
+| `camcore_dump/` | Read-only dump of the CamCore object `0x640c92c8` (+ the YC tables); camera-tested |
+| `isp_reg_dump/` | Read-only snapshot of 22 PFR / AIF W1–W2 hardware registers (built, offline-tested, **not run**) |
 | `hd_60p_c16_50m_control/` | v4 59.94p c16 control (50M encoder) + the 4-block probe; template for the kits above |
 | `hd_50p_c16_50m_control/`, `hd_60p_c16_split_*`, `c16_limiter_probe/`, `hd_60p_c16_oversample_test/` | 12-03 attempts (records of what failed) |
 | `../tools/` | `disasm.py`, `pic_scan.py`, `callers.py`, `pic_resolve.py`, `litrefs.py` (capstone helpers; set `AVCAM_BIN`) |

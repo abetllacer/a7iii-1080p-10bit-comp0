@@ -334,3 +334,185 @@ k2dump taken with the dial left on Movie. The camlog goes mode61 → AIF -3 / Pa
 - Only H field that breaks the stock pattern: right-stripe output x **875 (odd)**; every stock x is a multiple of 8 (1736, half-value field 868). v4 rounds it down to a multiple of 8: **872 / 436**, which also gives a merged total of exactly **1920** (crop L 12..975, R 976..1931).
 - New: `r1f_fe_gen.py --x-align 8` → `r1f_fe_8128_x8.json`; kits `hd_c16_t30_x8/` (29.97p, 135 blocks / 478 B) and `hd_60p_c16_fescale_x8/` (59.94p, 155 blocks / 529 B).
 - If v4 still stalls at 29.97p, next H suspects: the R-stripe input window vs output size rounding (`out_w = floor8(in_w × 4096/ratio)`), then `+0x498`.
+
+### 9.20 Run 11: v4 (x 872) at 29.97p — still frozen (2026-12-08)
+- `hd_c16_t30_x8`: apply 0x1de / 0x87, DFELOG re-apply, k2dump in Movie (`M3R1_20261208T114806Z_dump`), putback DONE 0x1de / 0x87 → stock.
+- **Frozen**, same as run 8: `Lost CAMOUT_V` every check (×48), `S-Ele Refresh`, no AIF / ParamSet / 0x820a.
+- vs run 8: layout now exactly 1920×1080 (`+0x104c`, `+0x10d8`, `+0x3824`), `+0x10ec` 3810, `+0x10f4` 4091 → **4096**, `+0x39f8/+0x39fc` 383/3328 → **0/0**. So the odd x is gone from the derived state, but CAMOUT_V still never fires. **The odd x was not the cause.**
+- Remaining H suspect: the **ratio itself**. Stock never resizes H beyond 6K's 6281 (1.53×); V accepted 8128 (run 10).
+- **Next:** `hd_c16_t30_h6281/`: H-only at 6281, x 1128 (aligned), 2488×2160, 119 blocks / 234 B. Clean → the H resizer's limit is between 1.53× and 1.98×; 59.94p needs ≥ ~6372 (limiter 96 %). Frozen → an H field is still wrong at any ratio.
+
+### 9.21 Run 12: H-only at the 6K ratio 6281 — still frozen (2026-12-08)
+- `hd_c16_t30_h6281`: dump stock, apply 0xea / 0x77, DFELOG re-apply, k2dump in Movie (`M3R1_20261208T143749Z_dump`), putback DONE 0xea / 0x77, final dump `VERDICT READY (stock)`.
+- **Frozen, same signature as run 9** (H-only at 8128): `AIF5 pbl_aif_set_func error[-3] size[320] dest[2]` (busy) + `CamCore ParamSetError 0x2606` (×41 in the last camlog page, same as run 9) in a loop, plus `Lost CAMOUT_V`. Runs 8/11 (both axes) show no ParamSetError, only `Lost CAMOUT_V`.
+- State (vs run 9): layout 2488×2160 (`+0x104c`, `+0x10d8`, `+0x3824`), stripes 1344/1336 (`+0x1054/+0x105c`), `+0x10f4` 3162 (= 4096·1920/2488, CamCore's own scaler would take 2488 → 1920). The firmware accepted the sizes; the stall is in hardware.
+- **Conclusion: the H ratio is not the cause.** H resize on the c16 path stalls even at the stock 6K ratio. V resize at 1.98× works (run 10).
+- `ParamSetError` is printed at `0x6393d1ba` when `0x63779f1c(...)` (tail-calls `0x6377b7a0`) returns non-zero; `0x2606` is not an immediate anywhere in `0x63770000..0x637a0000`, so it is probably built or relayed from another unit. `2ndParamSetError` is at `0x6393f224`.
+- **Next (offline):** field-by-field diff of the stock **6K-read FF 4K** FE records (the only stock mode that resizes H at 6281) against the c16 records, listing every field that differs and that the H-only kit leaves at c16 stock. A field the 6K mode sets for H resize (filter taps / phase / enable / pre-H input window) that the c16 record lacks is the prime suspect. Second: trace `0x6377b7a0` to where `0x2606` comes from.
+
+### 9.22 Offline: 6K/5K vs c16 record diff → missing left-stripe lead-in (2026-12-08)
+- Compared every u16 of the c16 FE records with the resized 6K (0x1f/0x89) and 5K (0x13) records and the unresized two-stripe HD60 (0x46) and S60 (0x59) records (tool: `isp_stripe_trace/fe_mode_diff.py <json>`).
+- The H-only kits leave these at c16 stock, although **every other two-stripe mode, resized or not, sets them**:
+  - L `+0x354`, `+0x49c..+0x4ac` = 16380 (14-bit −4; HD60 −8), `+0x3b4` = 32766 (15-bit −2): the **left stripe starts at x = −4**. c16: 0.
+  - L `+0x070/+0x098` = 4 (c16 0), `+0x05c` 8 (c16 12), `+0x31c` 1, `+0x320` 3, `+0x3b6` 32768; R `+0x31e` 1 (c16 0). In 6K/5K, `+0x498` = out_w + 4.
+- c16 is the only 1:1 two-stripe mode with no lead-in. A horizontal resize filter needs pixels left of x 0, which fits the H-only stall and the V-only success (run 10).
+- v2 (run 3, 59.94p) carried most of these (not L `+0x354/+0x3b4`) and got 0x820a, but that was at the 59.94p limiter edge. They were never tested at 29.97p.
+- New: `r1f_fe_gen.py --lead-in` (= `--resized-flags` + L `+0x354/+0x3b4` from 6K; older JSONs still reproduce, 11/11 tests) → `r1f_fe_6281_h_lead.json`; kit **`hd_c16_t30_h6281l/`** (H-only 6281 + lead-in, 29.97p, 133 blocks / 257 B, 2492×2160, 8/8 tests, dry runs OK).
+
+### 9.23 Run 13: H-only 6281 + lead-in — stall gone, 0x820a instead (2026-12-08)
+- `hd_c16_t30_h6281l`: dump stock, apply 0x101 / 0x85, DFELOG re-apply, k2dump in Movie (`M3R1_20261208T145427Z_dump`), putback 0x101 / 0x85, final dump `VERDICT READY (stock)`.
+- Screen: **frozen** (user). Camlog: mode61 (H455 V2640, VdNum2) starts; **no AIF5 -3 and no ParamSetError 0x2606** (runs 9/12 had ×41 each), but **`CamCore Start Error 0x820a` ×130** + `S-Ele Refresh` loop.
+- So the lead-in changes the H path: the stripe stall is gone. But the limiter now trips at 29.97p, where stock c16 (stripe 2080, 90 % of 192·T−40 = 2306) passes, although our stripes are 1344. The limiter's L is a hardware read-back (`+0x42c` bits 16..29), so with the lead-in the hardware sees a much larger width. This matches v2 (run 3), the only other kit with these fields.
+- Suspect: the x = −4 fields (16380 = 14-bit −4) read as large unsigned in this mode, or the margin/flags change how the limiter counts.
+- **Next: bisect the lead-in** at 29.97p, H-only 6281: `hd_c16_t30_h6281lx/` (x = −4 group only, 126 blocks / 250 B) and `hd_c16_t30_h6281lf/` (margin/flags + `+0x498` out+4 only, 126 blocks / 241 B). New generator option `--lead-in-only {x,flags}`; older JSONs reproduce, 11/11 tests.
+
+### 9.24 Runs 14/15: lead-in split (2026-12-08)
+- Run 14 `hd_c16_t30_h6281lx` (x = −4 group only; k2dump `M3R1_20261208T152713Z_dump`): screen **live but glitchy** (user), the first moving picture with an H resize. Camlog: AIF5 -3 size[320] ×27 + ParamSetError 0x2606 ×31, **no 0x820a**. Putback 0xfa / 0x7e → stock.
+- Run 15 `hd_c16_t30_h6281lf` (margins/flags + `+0x498` out+4; k2dump `M3R1_20261208T153257Z_dump`): **frozen**, `CamCore Start Error 0x820a` ×63. Putback 0xf1 / 0x7e, final dump stock (126/126). A first attempt at 15:19–15:21 had no k2dump and was gone by the 15:24 dump (only `k2_guard_noforce` read TARGET); run 14 then applied over stock.
+- So: **x = −4 (left-stripe lead-in) is what lets the H-resized stripes flow**; something in the flags group trips the limiter. The remaining AIF -3 loop (and the glitches) may need part of the flags group.
+- **Next: x + one flag subset each** (29.97p, H-only 6281), new generator option `--keep-flags`:
+  - `hd_c16_t30_h6281xw/`: x + `+0x498` = out_w + 4 (126 blocks / 0xfa B);
+  - `hd_c16_t30_h6281xf/`: x + L `+0x31c/+0x320`, R `+0x31e` (129 / 0xfd);
+  - `hd_c16_t30_h6281xm/`: x + L `+0x05c/+0x070/+0x098` (130 / 0xfe).
+  Wanted: a subset with no 0x820a and fewer or no AIF -3 errors. Then the same lead-in with both axes at 29.97p, then 59.94p.
+
+### 9.25 Fast route: 59.94p + lead-in x; lead-in field rule (2026-12-08)
+- Kit **`hd_60p_c16_fescale_lx/`**: `hd_60p_c16_fescale_x8` (59.94p, 8128/8128, 1920×1080) + only the run-14 lead-in x = −4 blocks (L `+0x354`, `+0x3b4/+0x3b6`, `+0x49c..+0x4ac`). 162 blocks / 0x221 B, 8/8 tests, dry runs OK. Replaces runs 16–18 (`h6281xw/xf/xm`) as the next camera run; those stay as the fallback.
+- **Lead-in rule, exact on all four non-c16 two-stripe modes** (6K, 5K, HD60, S60), left margin m (4; HD60 8):
+  - L: `+0x070` = `+0x098` = m; x fields `+0x354`, `+0x49c..+0x4ac` = −m (14-bit), `+0x3b4` = −m/2 (15-bit), `+0x3b6` = 32768; `+0x320` = m − 1; `+0x31c` = 1; `+0x05c` = `+0x4d4` = `+0x0a0` − m; `+0x498` = `+0x050` + m.
+  - R: `+0x31e` = 1; `+0x498` = `+0x050` + 4.
+  - c16: m = 0 and all flags 0 (`+0x498` = `+0x050`).
+- Run 13's full lead-in follows this rule exactly (a0 12, m 4, same as 6K/S60). So its 0x820a is **not a mis-set field**. Enabling the lead-in flags changes what the hardware limiter counts (`+0x42c` read-back), and our c16 configuration trips it although the stripes (1388) are far below 192·T − 40 (2306 at 29.97p).
+
+### 9.26 Run 16: 59.94p + lead-in x — moving, split/glitchy; AIF4 = left-stripe width (2026-12-08)
+- `hd_60p_c16_fescale_lx`: dump stock, apply 0x221 / 0xa2, DFELOG, k2dump in Movie (`M3R1_20261208T154518Z_dump`), putback 0x221 / 0xa2, final dump stock.
+- Screen (user): a stripe for a moment, then a **split, glitchy but moving** picture (like runs 2/4). Camlog: AIF4 -3 size[2064] ×14 (runs 2/4: ×25), AIF5 -3 size[320] ×30, ParamSetError 0x2606 ×25, **no 0x820a**, no Lost CAMOUT_V.
+- Across all 16 runs today: **AIF4 size[2064] only in the 59.94p both-axis runs** (2, 4, 6, 16). 2064 = 2 × 1032, the left stripe width; the right stripe (1024 = 2048 B) never errors; the 29.97p H-only runs (L 1344 = 2688 B) never show AIF4. **AIF5 size[320]** appears in every run where H-resized frames flow, so it's a separate H-resize issue.
+- Static trace: the AIF message is printed by the generic upload wrapper `0x6377d870` (string at `0x6377d8ee`; channel = `obj+0x20`), which has 6 callers (`0x6377a660`, `0x6377a986`, `0x6377d34e`, `0x63cca51c`, `0x63cca55c`, `0x63ccd120`); which one uploads the 320-byte AIF5 block is not traced yet.
+- **Next:** `hd_60p_c16_fescale_lxa/` = run 16 + left stripe 1024 (`r1f_fe_gen.py --d0-align 32`; total still 1920, split 960 | 960). 162 blocks / 0x221 B, 8/8 tests.
+
+## 2026-12-09 — external repo check (slicey64/a7iii @ ac3a039, read offline)
+
+- **AIF5 -3 (already in `hd_60p_c16_fescale/README.md` v2; the repo adds the channel map).** Their `1b7870` = our AIF wrapper `0x6377d870`; it calls `pbl_aif_set_func` `0x639da608` (file `0x414608`) with selector `obj+0x20`. Returns: `-8` = address/size not aligned (`0x639d9268` mask vs setup `+8`/`+0xc`); **`-3` = `0x639d90f4` reads bit 0 of the channel's control word = channel still running its previous transfer.** So `AIF5 error[-3] size[320]` means AIF channel 5 was busy, not that 320 B is a bad size. Channel table at `0x63e33158` (12-byte rows, via ptr slot `0x6475c7a8`): index 5 = block `0xf3002000`, channel regs **`0xf3002480`** (bank 0); bank 1 mirror at `0xf3102480`. `dest[2]` = descriptor tag 1 (`setup+5 = 2`).
+- **Reading for the H-resize runs (9/12/14/16):** AIF5's last job never completes, i.e. its consumer stops draining after an H resize (fits `Lost CAMOUT_V`). The fault is downstream of the upload, not in the upload's size. Next offline step stays the 6K-vs-c16 FE record diff, now aimed at whatever consumes AIF channel 5.
+- **Caller lead:** their route `0x6377a980` (contains our caller `0x6377a986`) → `0x6377d870`, descriptor built by `0x63ccd1a8`/`0x6377d768`, under `CamCore::DevelopController` (vtable `0x646b9168`). They flag that path as stills/JPEG development, so it is not yet shown to be the movie AIF5 uploader.
+- **Drive table:** they confirm on camera that the hardware follows `rt_t14` (`0x64200000`, stride `0x78`, H `+8`, V `+0xc`), picked up within ~60 s with no recording; extra V went to blanking, active height lives in `rt_t18`. We already write `rt_t14`; nothing new for R1e/R1f beyond that confirmation.
+- Nothing else in the repo touches 60p, oversampling, the `+0x470..+0x47c` limiter, `0x820a` or `0x2606`. Their "T3 6K-oversampled 1080p" mention refers to our own public repo.
+
+## 2026-12-09 — what AIF5 is: the per-stripe PFR write-back (offline, av-cam.bin e1b0f84e…)
+
+Scripts: scratch only (capstone + caller scan); every address below was read in our image.
+
+**Channel map (verified).**
+- AIF channel table `0x63e33158` (12-B rows; ptr slot `0x6475c7a8`): index 0..5 = AIF block 0 (`0xf3002000`) R0 `+0x200`, R1 `+0x280`, R2 `+0x300`, W0 `+0x380`, W1 `+0x400`, W2 `+0x480`; 6..11 = block 1 (`0xf3102000`). Order confirmed by the register-dump routine `0x6377ae24` ("AIF%d R0 … W2 en/run/cuAdrs/size/loop", literal pool `0x6377af34`).
+- So **AIF4 = W1** and **AIF5 = W2**, both *write* channels (ISP → memory). -3 = control word bit 0 still set (previous job not finished).
+- Class `Camera::CamCore::CamAif` (vtable `0x646b9530`). CamCore ctor `0x63cd263a` builds six of them at CamCore `+0x6c4/+0x6f4/+0x724/+0x754/+0x784/+0x7b4`; init `0x6377fa48` → `0x63ccd070(obj, 0xf3000000, ch, partner)` stores ch at `+0x20` for ch 0..5 in that order. Partner units: ch0 `+0x664`, ch3 `+0x684`, ch4 `+0x6a4`; **ch5 has none**.
+- Pipeline set-up `0x63cc9fa4` (per bank, stride `0x860`) fills a pool: `+0x4c` R0, `+0x50` W0, `+0x54` W1, `+0x58` R2, `+0x5c` R1, `+0x60` W2. Acquire `0x63ccaad4` copies them to the active slots `+0x28` R0, `+0x2c` W0, `+0x30` W1, `+0x34` R2, `+0x38` R1, **`+0x3c` W2**.
+
+**Who uses W2 (AIF5).**
+- Only `0x6377aafc` (called from `0x63ccb644`) uploads through slot `+0x3c`, via `0x63ccd200` → `0x63ccd1a8` → `0x6377d768` → `0x6377d870`. It `dynamic_cast`s its image to **`Camera::CamCore::TanzPfrImage`** (typeinfo `0x646e25c4`) and takes the geometry from the stripe object `+0x98` (`0x63cca8c6`).
+- Its sibling `0x6377aa70` (slot `+0x38`, **R1**) reads a `TanzPfrImage` back (geometry `+0x70`). W2 writes the PFR data and R1 reads it in again. The two AIF5 addresses `fe2eb680`/`fe3d2000` are a ping-pong pair.
+- `0x6377a9cc` (slot `+0x30`, **W1 = AIF4**) writes a `TanzOutImage` (geometry `+0x48`); `0x63cca398`'s second upload also goes to W1 (dest 3, IIB).
+- Every one of these, on failure, returns `[obj+0x74] | unit | 6` → the **`ParamSetError 0x2606` is the same event as the AIF -3**, not a separate fault.
+- **"Tanzaku" (短冊, strip) is the firmware's name for the ISP stripes** (`TanzTool::{Tanzaku, OverlapTanzaku, Pfr, Rdc, Src, Vfx, …}`). PFR is a per-stripe side product; maker-note strings (`Pfr_hue`, `Pfr_satu`, `Pfr_AbrtMap`, `Pfr_Limarea`) suggest a fringe/aberration correction (meaning inferred, not proven).
+- Firmware limits on it: `PFR in width[%d] > 596` (`0x6377da58`, log only, checks `TanzPfr geometry+0x10 ≤ 0x254`); EXL `tanz_pfr_size … less than 596`, `tanz_pfr.valid >596`, `tanz_pfr.left_dummy>7`; tanz width 64..2240, ÷8; left+out+right ÷8; left/right even; out ÷4. None of these strings appear in any saved camlog.
+
+**What the 320 means.** In `0x6377d768` the printed size is the descriptor's bytes **per line** (`desc+8` = `0x63ccd17c(fmt, width)`); the line count (`desc+0x10`) and stride go to the channel separately (`0x639da72c`). AIF4's 2064 = 1032 px × 2 B per line fits that. AIF5 = **320 B per line of PFR data, identical in all 11 H-resize runs** (`camera_private/M3R1_20261208T*_dump`), so the kits never changed the PFR geometry that the W2 job is armed with.
+
+**Working hypothesis (not proven).** After an H resize, the ISP's PFR stage produces fewer PFR lines or bytes than W2 was armed for (geometry from the stock c16 stripe). W2 never reaches its count, stays running, and the next frame's arm fails with -3 → 0x2606 → S-Ele refresh loop. The PFR geometry is computed in CamCore ParamSet `0x6377b7a0` (the 0x2606 reporter). It calls `0x63784958` (`calCamdcvTanz` `0x63783aa4`, 14-bit fixed-point x-mapping through a scale factor) with a runtime struct (`+0x488/+0x494/+0x4a4..+0x4ac`, arrays `+0xdc/+0x164/+0x1d0/+0x2b0/+0x500`), not with the ROM FE records our kits patch.
+
+**Next steps.**
+1. Offline: emulate `0x63784958` (Unicorn) with c16 stock vs 6K-resize inputs and read out the PFR window (`valid`, `left_dummy`, size). Find which runtime fields carry the stripe width and resize ratio, and where ParamSet fills them (writers seen: `0x6377ba02..ba1c` for `+0x4a4..+0x4ac`).
+2. Compare with the stock 6K FF 4K mode, the only stock mode that resizes H at 6281, which runs W2 without errors.
+3. Optional camera read (read-only, needs the user's go-ahead): W2 registers `0xf3002480 +0x00/+0x04/+0x10/+0x24/+0x2c` (en, run, cuAdrs, size, loop) during the stall. The `loop` count shows how many PFR lines actually arrived.
+
+### 2026-12-09 (later) — emulation attempt: blocked on live CamCore state
+
+- The candidate `0x63784958`/`calCamdcvTanz` runs only when CamCore `+0xa0..+0xac` (a crop window) is non-zero (`0x6377b8ba..b8d6`, else jump to `0x6377ba20`). It is a crop/zoom adjustment, probably not on the normal movie path. **Dropped as the PFR source.**
+- `0x63ccdf6c` (from `0x6377c50c`) only **merges** the L and R stripe image records (`+0x48` out, `+0x98` PFR) through `0x63cc9824` into CamCore `+0x434`. The per-stripe PFR record is filled earlier, from runtime objects.
+- The writers seen next (`0x63ccdd52…ddbe`: `+0xc04/+0xc10/+0xc30/+0xc34/+0xc68/+0xce0`) are PFR-block **register** shadows (mode/enable), not geometry. `0x63cdee0a` builds register-list entries.
+- So emulating the PFR geometry offline needs the live CamCore object, which no dump has. `cam_core_state` `0x640e0998` is the layout block, not CamCore.
+- **The CamCore object is static:** GOT slot `0x6475a40c` → **`0x640c92c8`** (`.bss`), built by `0x63cd2850` (two pipelines at `+0x0` and `+0x860`, more members up to `~+0x11a0`), initialised once by `0x6377fa48` (from `0x63779740`). AIF objects: bank 0 ch0 `0x640c998c` … **W2 `0x640c9a7c`**; bank 1 W2 slot `0x640ca2dc`. Only bank 0's six objects get channel numbers in `0x6377fa48`.
+- **Next (needs a kit change + the user's go-ahead):** add a read-only range `{"camcore_obj", 0x640c92c8, 0x1400}` to the K2 dump table (`windows/tools/camera_tests/K2_open_gate/helper/m3og_design.h:715-728`), rebuild with `build_m3og.sh`, update the SHA pins in `m3og.py`, run `emu_m3og.py`. Then dump once in stock HD 60p (dial on Movie) and once under an H-resize kit (e.g. `hd_c16_t30_h6281lx`). Diffing the two gives the live PFR records (and the pointers to the per-stripe image objects), with no emulation needed. RAM only, no MMIO.
+- **Done instead (2026-12-09):** new kit `camcore_dump/` (copy of `ram_diagnostic/` + range `camcore_obj` `0x640c92c8`/`0x1400`), `1d6a2d80…`, 32,724 B, tests 9/9, dry run OK. The K2 kit was left as pinned: its rebuild does not reproduce with zig 0.17.1, and its emulator inputs are missing here.
+- Plan: dump A = stock S35/APS-C HD 60p (no kit). Dump B = stock FF 4K 24p (the working stock H resize, 6K → 4K). Dump C = run-14 kit `hd_c16_t30_h6281lx` (live picture with the AIF5 loop). Diff A/C and B/C for `+0x7b4` (W2 object) and the stripe/PFR image records.
+- Correction: run 13 had no AIF5 lines only because CamCore never started (0x820a), so it did not "cure" AIF5.
+
+### 2026-12-09 — CamCore dumps A/B/C: AIF5's 320 comes from an unpatched PFR pair in the FE stripe record
+
+Sessions (`camera_private/` (not published)):
+- A `CAMCORE_DUMP_20261209T025615Z` = stock APS-C HD 60p
+- `…025701Z` = a repeat of A (23 words differ)
+- B `…025816Z` = stock FF 4K 24p
+- C `…030130Z` = run-14 kit `hd_c16_t30_h6281lx`, AIF5 -3 size[320] + 0x2606 loop live
+- Putback `C16_T30H6281LX_20261209T030216Z`: 0xfa / 0x7e, before applied → after stock.
+
+- Layout block widths (input → crop → resize → stripes L/R → output):
+  - A: 1936 → 1920 → 1920, no split, 1920×1080
+  - B: 6024 → 6000 → **3912**, 1968/1968, 3840×2160
+  - C: 3864 → 3840 → **2488**, 1344/1336, 1920×1080
+- CamCore object confirmed. Six `CamAif` (vtable `0x646b9538`) at `+0x6c4..+0x7b4`, ch 0..5 at `+0x20`. W2 (`+0x7b4`): bit `0x20000`, error base `0x2600` (so **0x2606 = W2's own error**), no partner. `+0x08` = 1 only in A (no stripes; W1/W2 unused).
+- Other members (vtable typeinfo): `+0x3d0` CamNrMov, `+0x444` CamNrStl, `+0x4b8` **CamSigMov**, `+0x664/+0x684/+0x6a4` RdcR0/RdcW0/RdcW1 (the partners of AIF ch0/3/4).
+- CamSigMov small images (`+0x610/+0x620/+0x630` and `+0x638/+0x648/+0x658`):
+  - A: 480×270 ×6 (= 1920×1080 / 4)
+  - B: 344×396 ×3 + **328×396** ×3
+  - C: 360×360 ×3 + **320×360** ×3
+  - **320 = AIF5's size[320] bytes per line.**
+- These pairs are copied straight from the **FE stripe record** (the one the R1f kits patch):
+  - c16 L record `0x63e0f718`: `+0xd0` stripe out 2080×2160, **`+0xd4` 320×360**, **`+0xdc` 360×360**
+  - c16 R record `0x63e10198`: same, plus `+0xd8` 280
+  - B's stock 6K→4K record `0x63e0d798`: `+0xd0` 1968×2376, `+0xd4` 328×396, `+0xdc` 344×396; the camera shows exactly these.
+- The run-14 kit rewrites `+0xd0` (`feL_0d0`/`feR_0d0`: stripe out 2080 → 1344/1336) but **not `+0xd4`/`+0xdc`**, and no kit so far has. So W2 is armed for a 320-px-wide, 360-line PFR plane cut from 2080-wide stripes, while the H-resized stripes (1344) give a narrower PFR. This explains why size[320] is constant in all 11 runs and why W2 never finishes (busy → -3 → 0x2606).
+- `+0xd4` width vs stripe out (stock): 1968 → 328 (÷6.0), 2080 → 320, 2048 → 328 (`0x63e10cc0` row). So it is not a single ÷6 rule (probably the valid width after overlap, aligned). Height = stripe height ÷ 6 in all rows (2376 → 396, 2160 → 360).
+- **Next (kit, needs go-ahead):** run 14 + L/R `+0xd4` width (and `+0xdc` width) scaled for the 1344/1336 stripes. Candidates: 224 (= 1344/6, 32-byte aligned like 320/328) with `+0xdc` = 224 + 40 = 264 (the stock c16 margin). Before choosing, find the code that converts `+0xd4`/`+0xdc` (CamSigMov setter, reads FE-record +0xd4) to settle the rule offline.
+- `CamNrStl +0x464` in C reads 1004×374 (A 1920×1080, B 2000×1124). It is the stills NR object, probably stale from the stills live view. Not followed up.
+- **Trace (2026-12-09):** `0x637765d4` (and `0x63cc8ebe`) copy the FE record halfwords `+0xc6..+0xe0` one-for-one into a parameter block (`ldrh` → `str`, no arithmetic). So `+0xd4/+0xd8/+0xdc` are used exactly as stored. The six stock records (L/R pairs `0x63e0f718`/`0x63e10198` c16, `0x63e0d798`/`0x63e12b98` 6K→4K, `0x63e10c18`/`0x63e0ad98`) all fit this pattern: L covers `0..+0xdc`, R covers `+0xd8..+0xd8+0xdc`, Σ`+0xd4` = resized width ÷ 6. AIF size alignment (`0x639d9268`): mask 7, or 1 when a hardware bit is set.
+- **Kit built:** `hd_c16_t30_h6281lxp/` = run 14 + L/R `+0xd4..+0xdf` (320→208, 360→232, R x 280→184). 128 blocks, 274 B, apply `0ec0b44e…`, tests 8/8, dry runs OK. Not run on the camera.
+
+### 2026-12-09 — Run 17: PFR fields scaled (`hd_c16_t30_h6281lxp`) — W2 now armed at 208, still busy
+- Sessions (prefix stays `C16_T30H6281LX_`, kit TEST name not renamed): dump `…030958Z` stock (lib `6e1f37d7`), apply `…031049Z` 0x112 / 0x80 (`0ec0b44e`), CamCore dump `CAMCORE_DUMP_20261209T031151Z`, putback `…031241Z` 0x112 / 0x80 → stock (`7666386c`).
+- CamCore under the kit: CamSigMov `+0x610` = 232×360, `+0x638` = 208×360 (run 14: 360/320). Stripes 1344, layout 2488 as before. **The record values reach CamCore, and AIF5 is now armed with size[208].** This confirms `+0xd4` sets W2's size.
+- Screen: **glitchy, same as run 14** (user). Camlog: `AIF5 pbl_aif_set_func error[-3] size[208]` (×39 in the last area) + `ParamSetError 0x2606` (×43), mode61 then mode45, no 0x820a. The size[320] lines in the first area are from run 14 (no power cycle between).
+- **So the width mismatch was not the cause, or not the only one.** W2 is still busy at the next arm whatever its width, so the PFR write probably never finishes (no data or too few lines), rather than being the wrong length.
+- Next candidates: (1) read W2's own registers (`0xf3002480` +0x00 control / +0x20 address / +0x24 size, plus a progress/count register if one exists) during the loop, to see whether any PFR data arrives. This is a read-only **MMIO** read, a new class of access for us, so it needs explicit approval. (2) Diff CamCore B vs C beyond the PFR records (CamNrMov, RdcR0/W0/W1, `+0x0..+0x2e0` pipeline) for a field 6K→4K sets that c16+resize lacks. (3) The PFR unit's own register-shadow fields (`+0xc04/+0xc30/+0xc34/+0xc68/+0xce0` via `0x63ccdd52…`) are outside our 0x1400 range; widen the dump to `0x640c92c8`/`0x1400` + `0x640ca6c8`/`0x400`.
+- **B vs C, non-size fields (2026-12-09):**
+  - CamCore `+0x2c0/+0x2c8` (pipe 1 `+0xb20/+0xb28`) are doubles = resize ratios. B: H 1.5334, V 1.4204. C: H 1.5334, V 1.0. That is the intended H-only setup, so it is fine.
+  - The only other difference is the post-resize stripe image record's lead-in. In the FE record (CamCore copies it), `+0x50` = pre-lead record and `+0x6c` / `+0x94` = post-resize records (total, x, valid, margin L/T, out):
+    - 6K L: `+0x50` 2016 / m8 / 1968; `+0x6c` = `+0x94` = **2020, x 4**, 2016, m **12**, 1968 (lead-in 4 px in front).
+    - 6K R: `+0x50` 2016 / m40; `+0x6c` = 2020, x 0, 2016, m 40, 1968 (+4 at the trailing end).
+    - Stock c16 (no resize): `+0x50` = `+0x6c` = `+0x94` (2120 / x 0 / m 12 / 2080 L; 2128 / m 36 R).
+    - Runs 14/17: `+0x6c` = `+0x94` = 1384, x 0, 1384, m 12, 1344 (L); R 1384 / m 36 / 1336. **No +4 lead-in**, although run 14's x = −4 group moves the FE input 4 px left (the change that first gave a moving picture).
+  - Hypothesis: the resizer now delivers 4 lead-in pixels per line that the post-resize stages are not told about. This would explain both the glitches and the PFR plane never completing (W2 busy).
+- **Next kit (candidate, `hd_c16_t30_h6281lxt`)** = run 17 + L `+0x6c` and `+0x94`: total 1384 → **1388**, x 0 → **4**, margin 12 → **16** (valid 1384, out 1344 unchanged, right 28 as before). This mirrors 6K L exactly. Optional R: `+0x6c` / `+0x94` total 1384 → 1388 (x 0, m 36), the 6K R "+4 trailing" pattern, as a second variant.
+- **Kits built (2026-12-09):** `hd_c16_t30_h6281lxt/` (L lead-in only) and `hd_c16_t30_h6281lxtr/` (L + R +4). Both = run 17 + `lead_blocks.py`, 132 blocks / 282 B, tests 8/8, dry runs OK. Run lxt first (one change vs run 16), then lxtr. Not run on the camera.
+
+> Run numbers: 12-08 ended at run 16 (`hd_60p_c16_fescale_lx`); `lxa`, `xw`, `xf`, `xm` were built but not run. The 12-09 kit runs are 17 (`lxp`), 18 (`lxt`), 19 (`lxtr`).
+
+### 2026-12-09 — Runs 18/19: lead-in kits `lxt` / `lxtr` — no change
+- lxt: apply `…LXT_…031955Z_test2` 0x11a / 0x84, CamCore `CAMCORE_DUMP_20261209T032116Z`, putback `…032214Z` → stock.
+- lxtr: dump `…LXTR_…032300Z` stock, apply `…032357Z` 0x11a / 0x84, CamCore `…032500Z`, putback `…032548Z` → stock.
+- CamCore shows the lead-in arrived exactly like 6K in every copy (pipe 0 `+0x298`, NrMov `+0x3f0`, SigMov `+0x5c0`: 1388, x 4, 1384, m 16, 1344; lxtr also pipe 1 `+0xaf8` total 1388).
+- Screen: **glitchy in both** (user), same as runs 14/17. Camlog: AIF5 -3 size[208] ×35–37 + 0x2606 ×42–43, no 0x820a, unchanged.
+- PFR register shadows `+0xc04…` and pipe-1 copies `+0xc0c/+0xc68/+0xc90/+0xe38` differ from B only in geometry (R margin 36 vs 40, top 8 vs 6).
+- **Conclusion: the CamCore records are now consistent with the 6K→4K pattern apart from sizes, and neither the PFR width nor the lead-in affects the glitches or the W2 stall.** The cause is not in CamCore's stored geometry. It must be in what the hardware actually does per frame: the ISP register lists built from these records, or a hardware unit sized elsewhere.
+- Next options:
+  - (a) A read-only **MMIO** snapshot of AIF block 0 (`0xf3002000`, 0x500 B: R0..W2 control/address/size) taken while the loop runs, to see whether W2 ever receives data and what it is waiting for. This is a new class of access: reads of hardware registers can have side effects (read-to-clear), so it needs explicit approval.
+  - (b) Offline: find where the per-frame ISP register list (`0x63cdee0a` builds entries) takes the PFR block's input size, and compare stock 6K vs c16+resize in emulation.
+
+### 2026-12-09 — Offline trace of the PFR unit set-up: the mode is a hardware write, decided by runtime flags
+- Baseline reminder: run 7 (`hd_c16_t30_base`, stock c16 records, no resize) was clean with **no AIF lines at all**. So W2 / PFR work with c16's own geometry (stripe 2080 → PFR 320, ÷6.5). Stock 6K→4K: 1968 → 328 (÷6.0). The PFR scale differs per mode.
+- W2 upload `0x6377aafc`: geometry from `0x63cca8c6` (stripe object `+0x98` = TanzPfrImage w/h), buffer address `[img+0x78]`, armed via `0x63ccd200(aif, img+0x2c, 2, …)`. Descriptor `0x6377d768`: `desc+8` = bytes per line, `desc+0x10` = lines − 1. On failure the code is `[obj+0x74] | 6 | rc` (= 0x2606).
+- `0x6377db14` (callers `0x63ccf08c/f0be`) is the **rate limiter**, not PFR: `level = floor((w/4) / (192·T − 12|40) × 256)`, thresholds 0x3f / 0x7f / 0xff → 0..3. This is the same 192·T − 40 rule as `0x820a`.
+- **PFR mode `0x6377da58`** (from `0x63ccb3e6` ← `0x63ccb4f4` stripe setup):
+  - Args A = arg1, B = arg3, C = arg4, D = arg5 of `0x63ccb4f4`, each reduced to 0/1. Rule: B=1 → mode 4 (C=0) or 3 (C=1); else A=1 → mode 2 (C=1) or 0 (C=0); else mode = C.
+  - Only modes with B=1 check "PFR in width ≤ 596" (`[stripe+0x70]+0x10`).
+  - Written through `0x63ccce08` = `[obj+4]` = the **ISP MMIO base** (`0xf3000000` bank 0, `0xf3100000` bank 1): mode → `0xf3000c04` (<<16); then `0xf3000c30` (1|1<<16 when B=0), `0xf3000c34`, `0xf3000c68` (A | arg2-flag<<16), `0xf3000ce0` (D). **None of this is in RAM**, so no dump can show it.
+- Callers of `0x63ccb4f4`:
+  - `0x6377c0bc` (fn `0x6377bf0c`): all flags 0 → PFR mode 0.
+  - `0x6377c326` (fn `0x6377c1b0`), `0x6377c8d4` (fn `0x6377c334`, the PFR allocator, arg1 = r6, arg3 = sb, arg4 = fp at call time), `0x6377d166` (fn `0x6377cd04`): flags from runtime registers / stack.
+  - Also `0x63ccb736`, `0x63ccc608`.
+- **Where this leaves us:** every RAM-side geometry now matches the 6K pattern, and the remaining unknown (PFR mode and its companion registers) lives only in hardware registers. Settling it offline would mean emulating the four mode-setup paths with runtime state we don't have.
+- Two ways on:
+  - (a) **Read-only MMIO read** of just these configuration registers: `0xf3000c00..0xf3000d00` (PFR) and `0xf3002480..0xf30024c0` (W2: control / address / size). Read them in three states: stock c16 (`hd_c16_t30_base`, clean), stock 6K→4K, and the kit. These are configuration registers the firmware writes. Reading them is very likely side-effect free, but unproven, so it needs explicit approval.
+  - (b) Emulate `0x6377c334` (PFR allocator) with the dumped CamCore object as `this`, to recover which flags movie mode passes. Feasible but long, and its inputs come from callers further up.
+- **Kit built (2026-12-09):** `isp_reg_dump/` = camcore_dump + 22 firmware-used registers (PFR banks 0/1 `+0xc04…+0xce0`, AIF W1/W2 control/`+0xc`/address/size), mmap2 PROT_READ behind a live-base gate. `07e76ca4…`, 33,844 B, tests 13/13, dry run OK. Plan: (1) stock FF 4K 24p (no kit) first, as the first MMIO read; (2) `hd_c16_t30_base` (stock c16, clean); (3) `hd_c16_t30_h6281lxtr`.

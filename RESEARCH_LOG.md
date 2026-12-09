@@ -360,7 +360,7 @@ The picture pipeline and sensor stay stock.
 
 ---
 
-## 2026-12-03 – 2026-12-08: Oversampled 1080p 60p from the APS-C 4K readout (`c16`) — in research
+## 2026-12-03 – 2026-12-09: Oversampled 1080p 60p from the APS-C 4K readout (`c16`) — in research (paused)
 
 Everything (reports, kits, generator, run log) is in [`research/hd_60p_c16_oversample/`](research/hd_60p_c16_oversample/README.md). In short:
 
@@ -387,9 +387,19 @@ At 59.94p the ISP refuses: `0x820a` = status bit 0 of `0xf300047c`.
 
 **Axis bisect:** **horizontal-only resize freezes** (AIF5 busy) and **vertical-only resize is clean**. The only horizontal field that breaks the stock pattern is the right stripe's output x (**875, odd**; all stock values are multiples of 8). **v4** uses 872 (merged width exactly 1920). Not yet run.
 
-### 4. Next
-1. v4 at 29.97p.
-2. v4 at 59.94p.
-3. REC.
-4. The 60p High 4:2:2 200 Mb/s encoder rows (rows already proven at 120p 200 Mb/s and 60p 150 Mb/s).
+### 4. Runs 11–16 (2026-12-08): the first moving H-resized picture
+- Run 11, v4 (x 872): still frozen, so the odd x was not the bug. Run 12, H-only at the 6K ratio 6281: frozen.
+- Run 13, + the full 6K-style left-stripe lead-in: the stall is gone but `0x820a` returns.
+- Run 14, + lead-in **x = −4 only**: **first moving H-resized picture**, glitchy, with `AIF5 … error[-3] size[320]` + `ParamSetError 0x2606` once per frame. Run 15, lead-in flags only: frozen, `0x820a`.
+- Run 16, 59.94p both axes + x = −4: moving, split/glitchy (AIF4 size[2064] + AIF5).
+
+### 5. 2026-12-09: what the AIF5 loop is, and what it is not
+- **Traced offline:** AIF5 is AIF channel **W2**, the per-stripe **PFR** write-back (`CamCore::TanzPfrImage`), read back by R1. `0x2606` is the same event (W2's error base `0x2600`; `-3` = still busy when re-armed).
+- **Read-only CamCore dump** (`camcore_dump/`, static object `0x640c92c8`) taken in stock APS-C HD 60p, stock FF 4K 24p and under the run-14 kit. W2's size comes straight from the FE stripe record (`+0xd4`), which no kit had changed.
+- Run 17 scaled the PFR fields (W2 then armed at **208**): still glitchy. Runs 18/19 added the 6K-style post-resize lead-in: reached CamCore exactly like 6K, still glitchy.
+- So every RAM-side setting now follows the stock 6K→4K pattern apart from sizes, and none of them is the cause. The PFR unit's mode is written straight to ISP hardware (`0xf3000c04`) from runtime flags (`0x6377da58`), so no RAM dump can show it.
+
+### 6. Paused here
+- Built, offline-tested, not run: `isp_reg_dump/`, the first hardware-register read (22 firmware-used PFR / AIF W1–W2 registers, `PROT_READ` behind a live-base gate). It decides whether the PFR mode differs between clean c16 and the resize kits.
+- After that: clean picture at 29.97p → 59.94p → REC → the 60p High 4:2:2 200 Mb/s encoder rows (already proven at 120p 200 Mb/s and 60p 150 Mb/s).
 
