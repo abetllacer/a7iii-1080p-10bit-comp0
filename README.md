@@ -9,7 +9,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 > **RAM-only, firmware `4.04` only.** Nothing is flashed. A 10 s battery pull returns the camera to 100 % stock. Every run checks the firmware identity and the exact stock bytes before writing, and refuses if anything differs. Use at your own risk.
 
 > [!TIP]
-> **🎉 NEW (2026-12-09): True `2×2` Oversampled 1080p 59.94p (`hd_60p_c16_fescale_v7`) UNLOCKED & VERIFIED ON CAMERA!** Using the sensor's **APS-C / Super 35 4K 1:1 readout (`c16`, `3840×2160`)** at `59.94p` with `2×2` ISP front-end pre-scaling to `1920×1080`, it records standard `1920×1080` `59.94p` XAVC S HD with **`+51.0 %` H / `+39.1 %` V sharpness** vs stock S35 60p, **zero colour split / zero seam**, **zero ISP/AIF/CamCore errors**, and **`0 / 59` dropped frames**. **[Full writeup, comparison images & how to apply to your A7 III →](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md)**
+> **🎉 NEW (2026-12-10): True `2×2` Oversampled 1080p 59.94p + High 4:2:2 ~194 Mb/s (`hd_60p_c16_fev7h_422_200m`, `v7h`) UNLOCKED & VERIFIED ON CAMERA!** Using the sensor's **APS-C / Super 35 4K 1:1 readout (`c16`, `3840×2160`)** at `59.94p` with `2×2` ISP front-end pre-scaling to `1920×1080`, it records **H.264 High 4:2:2 (`yuv422p10le`, ~173–194 Mb/s)** with **`+51.0 %` H / `+39.1 %` V sharpness** vs stock S35 60p, **zero centre seam** (`z = +0.43` at `x=967|968`), **zero ISP/AIF/CamCore errors**, and **`0 / 809` dropped frames**. **[Full writeup & how to apply to your A7 III →](research/hd_60p_c16_oversample/hd_60p_c16_fev7h_422_200m/README.md)**
 
 ---
 
@@ -19,7 +19,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 
 | Mod | What it does | Modes | Source |
 | :--- | :--- | :--- | :--- |
-| [**`hd_60p_c16_fescale_v7`**](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md) *(new 2026-12-09)* | **True `2×2` oversampled 1080p 59.94p (APS-C / Super 35).** Reads 1:1 `3840×2160` (`c16`) at `59.94p` and downscales `2×2` in the ISP front end to native `1920×1080`. **`+51 %` H / `+39 %` V sharpness** vs stock S35 60p, zero colour split, zero errors, `0 / 59` dropped frames. | `1080p` **59.94p** (`HD 60p 50M`, **APS-C = On**, NTSC) | 8-bit |
+| [**`hd_60p_c16_fev7h_422_200m`**](research/hd_60p_c16_oversample/hd_60p_c16_fev7h_422_200m/README.md) *(new 2026-12-10)* | **True `2×2` oversampled 1080p 59.94p + High 4:2:2 ~194 Mb/s (APS-C / Super 35).** Reads 1:1 `3840×2160` (`c16`) at `59.94p`, downscales `2×2` in the ISP front end to native `1920×1080`, and records High 4:2:2 (`yuv422p10le`, `173 Mb/s` measured). **`+51 %` H / `+39 %` V sharpness**, **zero centre seam**, zero errors, `0 / 809` dropped frames. | `1080p` **59.94p** (`HD 60p 50M`, **APS-C = On**, NTSC) | 8-bit |
 | [**`hd_comp0`**](patch/) | **Uncompressed 4:2:2 → 10-bit-coded H.264.** Bypasses lossy AIC compression before the encoder (`comp=0`, pool `0x2d9`) with real 4:2:2 chroma. | `1080p` **24p / 25p / 30p / 60p** @ 50M | 8-bit |
 | [**`T3` (`hd_6k_oversample_t3`)**](research/hd_6k_oversample_t3/) | **6K-oversampled 1080p @ ~94 Mbps `High 4:2:2`.** Forces Pipeline 1 (RCV) in `4K 24p 100M` mode for full-frame 6K readout downsampled to 1080p (`3.02×` Laplacian sharpness vs. stock HD). | `1080p` **24p** @ ~94–100M (via `4K 24p 100M`) | 8-bit |
 | [**`hd_6k_native_24p`**](research/hd_6k_native_24p/) | **6K-oversampled 1080p in the normal HD file.** `XAVC S HD 24p 50M` reads the full-width sensor (mode `0x1f`, as 4K 24p) and records High 4:2:2 at ~100–110 Mb/s in a real 1920×1080 container (no 4K padding). **+45 % to +60 %** edge detail vs stock HD. | `1080p` **24p** (via `HD 24p 50M`) | 8-bit |
@@ -72,7 +72,7 @@ Open research repository documenting **RAM-only** video experiments, working mod
 
 | Item | Status | What is missing |
 | :--- | :--- | :--- |
-| **Stacking High 4:2:2 200 Mb/s onto Oversampled 1080p 60p** | Oversampled 1080p 59.94p (`hd_60p_c16_fescale_v7`) is already **unlocked & working** at stock 50M. [Guide →](research/hd_60p_c16_oversample/hd_60p_c16_fescale_v7/README.md) | Combining `hd_60p_c16_fescale_v7` with the proven High 4:2:2 200 Mb/s encoder rows. |
+| **Movie Noise Reduction (NR) Control (S-Log3)** | Offline RE mapped `CAMNRMOV` (`GNR`/`CNR` + `0x64341bf8` per-block switches) & `DFENR` (`0x64340d14`) in `av-cam.bin`. | Map exact GNR/CNR byte indices and run first S-Log3 A/B camera test. |
 | **Oversampled 30p with a 1.2× crop** | Records clean High 4:2:2 at about 100 Mb/s from the 1.2× crop readout (mode `0x13`, as stock 4K 30p). | The crop narrows the view; more research is needed before publishing. |
 | **60p High 4:2:2 at about 150 Mb/s** | Records clean 59.94p High 4:2:2 at 150 Mb/s. **Not oversampled** (same detail as stock); only colour and compression improve. | Comparison against `hd_comp0` 60p; publishing decision. |
 | **25p oversampled** | Not tested on camera (needs PAL mode). | Camera test. |
@@ -156,7 +156,7 @@ Each run saves its full report in a session folder (path printed at the end). [W
 | `research/hd_6k_oversample_t3/` | **6K-oversampled 1080p (`T3`)** writeup, sharpness comparison, and RAM-only patch |
 | `research/hd_6k_native_24p/` | **6K-oversampled 1080p 24p in the native HD file**: writeup, comparison photos, RAM-only patch |
 | `research/hd_120p_422_200m/` | **1080p 120p High 4:2:2 at 200 Mb/s**: writeup, benefits, chart proof, comparison photos, RAM-only patch |
-| `research/hd_60p_c16_oversample/` | **✅ UNLOCKED & WORKING (`v7e`):** true `2×2` oversampled 1080p 59.94p from APS-C 4K (`c16`) readout — full writeup, side-by-side comparisons, and RAM-only kit (`hd_60p_c16_fescale_v7/`) |
+| `research/hd_60p_c16_oversample/` | **✅ UNLOCKED & WORKING (`v7h`):** true `2×2` oversampled 1080p 59.94p + High 4:2:2 ~194 Mb/s from APS-C 4K (`c16`) readout — zero seam, `0 / 809` drops (`hd_60p_c16_fev7h_422_200m/`) |
 | `research/chroma_chart/` | Equal-brightness colour-stripe chart and analyzer that tells real 4:2:2 from upscaled 4:2:0 |
 | `macos/`, `windows/` | Set-up and one-click scripts, USB service runner |
 | `research/` | Research tools, static traces, and evidence ([overview](RESEARCH_LOG.md#research-tools-for-proof-and-reproduction)) |

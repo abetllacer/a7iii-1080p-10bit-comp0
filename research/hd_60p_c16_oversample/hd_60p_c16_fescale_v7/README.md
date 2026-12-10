@@ -1,5 +1,8 @@
 # `hd_60p_c16_fescale_v7` — True `2×2` Oversampled 1080p 59.94p on Sony A7 III (`ILCE-7M3` fw `4.04`)
 
+> [!WARNING]
+> **Superseded by [`hd_60p_c16_fev7h_422_200m/` (`v7h`)](../hd_60p_c16_fev7h_422_200m/README.md)!** `v7e` had a ~4 px horizontal stitch gap at `x = 967 | 968`. **`v7h`** fixes that seam completely (`z = +0.43`) **and** upgrades the encoder to **H.264 High 4:2:2 ~194 Mb/s** with `0 / 809` dropped frames and `0x820a = 0`. Use `v7h` for shooting!
+
 > [!IMPORTANT]
 > **RAM-only, reversible, firmware `4.04` (NTSC 59.94p) ONLY.** Nothing is flashed to NAND. Every run verifies the firmware identity, LIRO header, guard byte `G+0x3c == 00`, 9 context signatures, and all 161 stock byte blocks before writing, and reads back every write. A **10-second battery pull** (or running `putback`) returns the camera to 100 % stock.
 

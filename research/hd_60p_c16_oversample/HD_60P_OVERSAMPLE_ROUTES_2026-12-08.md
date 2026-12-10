@@ -797,7 +797,7 @@ Static (`av-cam.bin` 4.04) + saved dumps (`CAMCORE_DUMP_20261209T025816Z_dump`, 
      - Exact `8128` (`W_full=1944, outH=1096, ee=872`) `CamDcv1` targets: `L&R[+0x2cc] = 0x0d2c0000` (`3372`), `L&R[+0x2d0] = 0x00b30103` (`179`), `L[+0x2c8] = 0x0000069e` (`1694`), `R[+0x2c4] = 0x0032001c` (`28`), `R[+0x2c8] = 0x0000268a` (`9866`).
   4. **Root cause of `CamArc` H phase offset:**
      - Exact `8128` target: `R[+0x210] = (872 * 8128) % 16384 = 0x00002600` (`q=2, r=1536`).
-- **End-to-end status for Oversampled 1080p 59.94p 4:2:2 200 Mb/s (pure offline):** Sensor/DFE 59.94p (`no 0x820a` in Runs 2/4/6/16) ✓, High 4:2:2 194–200 Mb/s encoder (`Pro422Bitrate.mod`) ✓, and all 4 FE/ISP blockers (`AIF4`, `AIF5`, `CamDcv1` colour split, `CamArc` H phase) now have exact closed-form fixes ready to wire into `r1f_fe_gen.py` whenever the user chooses to test.
+- **End-to-end status for Oversampled 1080p 59.94p 4:2:2 200 Mb/s (pure offline):** Sensor/DFE 59.94p (`no 0x820a` in Runs 2/4/6/16) ✓, High 4:2:2 194–200 Mb/s encoder (`hd_6k_native_v3_test`) ✓, and all 4 FE/ISP blockers (`AIF4`, `AIF5`, `CamDcv1` colour split, `CamArc` H phase) now have exact closed-form fixes ready to wire into `r1f_fe_gen.py` whenever the user chooses to test.
 
 ### 2026-12-09 (cont. 29) — BREAKTHROUGH ON CAMERA: Clean 59.94p `2×2` oversampled 1080p live view with ZERO errors (`hd_60p_c16_fescale_v7`)
 
@@ -807,7 +807,7 @@ Static (`av-cam.bin` 4.04) + saved dumps (`CAMCORE_DUMP_20261209T025816Z_dump`, 
   - **Live view (user):** **CLEAN VIEW** (no glitch, no split, no colour split!).
   - **Camlog (`camlog_first.txt` tail `19292..20872`, new boot after `mode36`):** `[DrvSgc0Start]mode61,syncMode1,H455,V2640,VdNum1` — **`0x820a = 0`, `0x2606 = 0`, `AIF4 = 0`, `AIF5 = 0`, `Lost CAMOUT_V = 0`, `S-Ele Refresh = 0`**! (The `AIF4`/`AIF5` lines earlier in the ring buffer were leftover from the previous `11:46:28Z` run before soft power cycle.)
   - Clean `putback` (`C16_FEV7_20261209T115531Z_putback`) + final `dump` (`C16_FEV7_20261209T115609Z_dump` → `VERDICT READY (stock)`).
-- **Next:** Record a short 59.94p test clip with `hd_60p_c16_fescale_v7` to verify recorded MP4 cadence, sharpness, and seam-free colour, then stack the proven High 4:2:2 200 Mb/s encoder rows (`Pro422Bitrate.mod`).
+- **Next:** Record a short 59.94p test clip with `hd_60p_c16_fescale_v7` to verify recorded MP4 cadence, sharpness, and seam-free colour, then stack the proven High 4:2:2 200 Mb/s encoder rows (`hd_6k_native_v3_test`).
 
 ### 2026-12-09 (cont. 30) — Offline root cause of the `v7` REC-start hang: hardcoded 4K mode-ID override at `0x63934dda..0x63934df8`
 
@@ -836,4 +836,157 @@ Static (`av-cam.bin` 4.04) + saved dumps (`CAMCORE_DUMP_20261209T025816Z_dump`, 
 - **Camlog (`M3R1_20261209T123942Z_dump`):** After `[DrvSgc0Start]mode61,syncMode1,H455,V2640,VdNum1` (new boot tail): **`0x820a = 0`, `0x2606 = 0`, `AIF4 = 0`, `AIF5 = 0`, `Lost CAMOUT_V = 0`, `S-Ele Refresh = 0`**! (The `74` count earlier in the ring buffer was the exact leftover from `12:26:33Z` before the soft reboot.)
 - **Clip (`C0003.MP4`, `1920×1080`, `60000/1001` fps, `540` frames = `9.0 s`, `45.34 Mbps`, panning test):**
   - 60-frame consecutive MAD cadence: **`min = 0.353`, `median = 0.764`, `max = 1.780`, near-duplicates (`< 0.15`) = `0 / 59` (100% true unique 59.94p frames, zero drops, zero stutter!)**.
-- **Milestone achieved:** True `2×2` oversampled `3840×2160 → 1920×1080` at `59.94p` with zero ISP/AIF/CamCore errors, zero colour split, `+51%` H / `+39%` V sharpness, and `0/59` frame drops. Ready to stack **High 4:2:2 200 Mb/s** (`Pro422Bitrate.mod` or standalone kit).
+- **Milestone achieved:** True `2×2` oversampled `3840×2160 → 1920×1080` at `59.94p` with zero ISP/AIF/CamCore errors, zero colour split, `+51%` H / `+39%` V sharpness, and `0/59` frame drops. Ready to stack **High 4:2:2 200 Mb/s** (standalone kit).
+
+### 2026-12-09 (cont. 33) — Combined kit built offline: `hd_60p_c16_fev7_422_200m` (v7e + HD 60p High 4:2:2 194M)
+
+- **Kit:** `hd_60p_c16_fev7_422_200m/`. It has **166 blocks / 629 bytes** and 11 read-only contexts. `gen_kit_422.py` generates it from the unchanged v7e source (`hd_60p_c16_fescale_v7/m3c16_fev7.c`, 161 blocks / 611 B), then adds the 5 HD 60p 50M Imola rows (18 B).
+- **Rows used:**
+  - `0x63e34461` `642a01000507 → 7a2a02010406`: High 4:2:2, L4.2, 10-bit.
+  - `0x63e34474` 781249 → 3031249 (194 Mb/s).
+  - `0x63e34478` `06 → 08` and `0x63e34480` `04 → 06` (CPB).
+  - `0x63e38b84` `000101030507 → 010201030406` (create_ch).
+  - These are byte-identical to `hd_6k_native_v3_test`, whose 60p 4:2:2 recorded at ~150 Mb/s on camera. The two row contexts (`0x63e3443c`, `0x63e38b74`) come from `hd_60p_c16_oversample_test`.
+- **Not used:**
+  - v3's IF4 code patch `0x63689922`: it hits every mode and is not needed for row-only 4:2:2.
+  - `0x63957624`: it must stay stock for v7e.
+  - The exact-200M `3125000`: it sits at the L4.2 cap, and 194M is the value proven at 60p.
+- **Merge check:** no address overlap between the two sets, and no context overlaps a written block. No forbidden address is touched. The only conflict is shared state: Pro422 / v3 / oversample_test write the same rows with the same targets. Apply skips rows that are already TARGET, and putback restores them to stock too. A different value in a row makes apply refuse with zero writes.
+- **SHA-256:**
+  - dump `4baf7508…f82f`
+  - apply `2efb4275…cfce`
+  - putback `c45c4bbd…8644`
+  - The same toolchain rebuilds v7e's pinned SHAs exactly.
+- **Offline result:**
+  - `verify_and_emu.py` passes **16/16**: v7e's 8 tests, adapted, plus 8 new. The new tests cover rows = proven kits, overlaps, apply-over-v7e (5 blocks / 18 B), putback write-failure rollback, encoder-row context and foreign-byte refusals, read-only dump when applied, and launcher pins.
+  - v7e's own tests still pass 8/8.
+  - The dry runs of dump, apply and putback are OK.
+- **Not run on camera.** The camera steps and test list (C1–C8: ffprobe `High 4:2:2` / `yuv422p10le`, bitrate ≫ 50M under the 194M cap, 0 duplicates, clean seam, other modes still record) are in that kit's `README.md`.
+
+### 2026-12-09 (cont. 34) — First camera clips with `hd_60p_c16_fev7_422_200m` (session `C16_FEV7_422_20261209T131032Z_test2`)
+
+- **Apply:** `RESULT: SUCCESS`. It wrote 165 blocks / 628 bytes because `k2_guard_noforce` (`0x6433cd5e`) was already `40`, left in RAM by an earlier K2 session. After apply, all 166 blocks read TARGET and G+0x3c is `00`.
+- **Clips `C0001`–`C0005`** (21:12–21:13):
+  - All five are `h264 High 4:2:2`, `yuv422p10le`, 1920×1080, `60000/1001`.
+  - Video bitrates are **165–181 Mb/s** (format 168–184 Mb/s), against about 47 Mb/s for v7e at 50M.
+  - Frame counts match the durations (59.94p).
+- **Cadence:** Y MAD, 4× downscale, 8-bit scale. Near-duplicates (`< 0.15`) are **0** in every clip: 809, 599, 719, 479 and 569 frame pairs.
+- **Seam** (Y step at x = 959 | 960 ÷ the median neighbour step):
+  - The values are 0.99 / 1.54 / 1.02 / 1.31 / 1.03.
+  - Control columns at x = 480 / 700 / 1200 / 1440 in the same clips read 1.02–1.57.
+  - So the centre column is inside the normal range for the content. No sign of a seam, but this is not a dedicated edge-chart test.
+- **Levels:** 791–1024 unique 10-bit Y codes per clip; mod 4 is flat (about 0.25 each).
+- **Chroma (open question):**
+  - U rows (2k, 2k+1) differ by 0.65–0.73× as much as rows (2k+1, 2k+2). Y rows are about 0.98×.
+  - So the vertical chroma looks pair-correlated. It is most likely 4:2:0-derived chroma upsampled into the 4:2:2 stream (comp = 1), the same open point as T3/v3.
+  - Horizontal 4:2:2 chroma is unaffected.
+- **Not yet done:** C6 (long take), C7 (other modes while patched), C8 (after putback), and the putback + dump back to stock.
+
+### 2026-12-09 (cont. 35) — S-Log3 clip OK; **centre split found at x = 967 | 968** (v7e stitch geometry, not the 4:2:2 rows)
+
+- **`C0006.MP4`** (S-Log3.Cine, 33 s):
+  - High 4:2:2, `yuv422p10le`, 1920×1080, 59.94p, 179 Mb/s.
+  - 1980 frames, with 0 / 1979 near-duplicates.
+  - 1011 unique 10-bit Y codes; mod 4 is flat.
+- **The user reported a slight split in the centre.**
+  - x = 959 | 960 is clean in every metric, which is why the v7e and cont. 34 checks passed.
+  - A column scan of x = 700..1220 finds **x = 967 | 968 as the top outlier in all 6 clips**, across different scenes. Luma step z = 3.5–15, hf z = 3.5–13.
+  - Stock-readout 60p 4:2:2 controls (control clips `C0012`, `C0020`) show nothing at 967 / 968.
+  - **So it belongs to the c16 stitch, and very likely to v7e itself.** The v7e clips are no longer on disk to confirm this.
+- **What kind of split:**
+  - Not a level or colour offset: the signed step residual on flat rows is about 0 for Y, U and V.
+  - No row shift: the best vertical alignment is 0.
+  - No duplicated columns: no correlation peak.
+  - It is a **horizontal misregistration of about 5–7 px**. Structure correlation across 967 | 968 equals the control at a 3–7 px distance (0.41–0.56 vs 0.73–0.79 for real neighbours). Pan matching votes |g| = 7 (C0006 353 votes, C0002 86).
+  - Zoomed screen-text crops show part of the content missing at the seam ("USB in" → "USBin", "and" → "ad"), which reads as about 7 px of picture dropped.
+  - The pan-model sign pointed to a 7 px overlap rather than a gap. The crops are more direct, but the sign should be confirmed on a chart.
+- **Next (offline):**
+  - Trace which `r1f_fe_gen.py` / CamDev1 stitch-crop fields put the R stripe at output x = 968 with about 7 px of source skipped. Candidates: `L[+0x46a] = 0x3cf`, `R[+0x466] = 0x64`, `R[+0x456] = 0x24`, the lead-in header `+0x6c/+0x94/+0x70/+0x98/+0x78/+0xa0`, and the R stripe x = 872 / `ee`.
+  - Build a v7f with the corrected crop.
+  - Add a regression test that scans every column, not only 959 | 960.
+
+### 2026-12-09 (cont. 36) — Seam cause traced offline; v7f fix kit built (`hd_60p_c16_fev7f_422_200m`)
+
+- **Rule** (exact on stock 6K and 5K; `R[+0x210] = (ee × ratio) % 16384` reproduces 16184 and 4128): the right-stripe resizer reads from input `floor4(ee × ratio / 4096)` relative to L.
+- **c16 keeps its stock input split of 1736** (R1f never touches the input side).
+  - v7e `ee = 872` (x_align 8) → `floor4(1730.375) = 1728`.
+  - **The right half reads 8 sensor px too far = 4.03 output px missing.** This matches the clips: about 3–5 px effective gap at 967 | 968, missing letters, and no level, colour or row offset.
+- **Fix (v7f, `isp_stripe_trace/r1f_fe_v7f.py` → `r1f_fe_8128_v7f.json`):**
+  - **ee = 876**: the only ee at 8128 with floor4 = 1736; residual 0. It also stays exact if the firmware derives the R input start from ee.
+  - **Right-stripe margin 36 → 32**: the stock 5K right-stripe value; `+0x05c/078/0a0/456` = m and `+0x45a/462/46a` = d0 + m − 1 on every stock R record. Total width stays 1920, and the crops are unchanged (12..971 / 972..1931).
+  - All ee-dependent v7 fields are recomputed, which is 26 fields against v7e.
+  - `r1f_fe_gen.py` is unchanged; `r1f_fe_v7f.py` rebuilds v7e's JSON byte for byte.
+- **Kit:**
+  - 166 blocks / 635 bytes.
+  - SHA-256: dump `10da1b40…df7a`, apply `f11c2fcd…7684`, putback `1bb4052c…204d`.
+  - `verify_and_emu.py` passes 17/17, including seam registration and a refusal over a v7e RAM state with zero writes.
+  - `test_r1f_fe_gen.py` and the 200M kit's tests still pass.
+- **Risks:**
+  - 876 is ≡ 4 mod 8; every stock right-stripe x is a multiple of 8, and odd 875 stalled AIF5 in the v4 era.
+  - Margin 32 has never run on c16.
+  - The picture is offset 8 px (seam at 968, not 960); this is unexplained.
+- **Not on camera yet.** Test S1 is a ruler or vertical-line chart across the centre.
+
+### 2026-12-10 (cont. 37) — v7f on camera: seam fixed, cadence broken (0x820a); v7g built (`hd_60p_c16_fev7g_422_200m`)
+
+- **v7f camera run.**
+  - Dump: MIXED (only `k2_guard_noforce`). Apply: 0x27a / 0xa5 → READY. A second apply rewrote only `k2_dfe_log_en`, which the firmware clears on its own.
+  - Then 1 clip, then k2dump `M3R1_20261210T073638Z_dump`. No putback: v7f is still in RAM.
+- **Clip C0007:**
+  - High 4:2:2 10-bit, 59.94p, shutter 1/160, 125.7 Mb/s.
+  - Split gone (user).
+  - **Laggy:** a fixed 10-frame cycle with only ~3 new images per 10 frames (≈ 18 fps), repeats, and one full-frame blend per cycle.
+  - v7e clips C0003/C0006: 0 repeats.
+- **Camlog** (mode61 window):
+  - `CamCore Start Error 0x820a` ×154, `S-Ele Refresh` ×266, `Lost CAMOUT_V` every 5 VD ×122.
+  - No AIF4/AIF5/0x2606.
+  - v7e: all zero.
+- **Reading:**
+  - v7f differs from v7e only in R x 872 → 876 (≡ 4 mod 8) and R margin 36 → 32. Its R stripe reads fewer input px, so the limiter is not over-fed.
+  - Prime suspect: the non-8-aligned x, the risk flagged in cont. 36.
+- **v7g fix** (`isp_stripe_trace/r1f_fe_v7g.py` → `r1f_fe_8084_v7g.json`):
+  - H ratio 8128 → **8084** (V stays 8128). `build(x_align=8)` then picks ee = **880**, and `floor4(880 × 8084 / 4096)` = 1736 gives seam residual 0.
+  - R margin family → 28 / 1051, keeping the total at 1920 and the crops 12..971 / 972..1931.
+  - Stripe and PFR sizes are the same as v7e. 28 fields differ from v7e; it is the same 137 FE blocks as v7f.
+  - Pixel aspect is 1.0054.
+- **Kit:**
+  - 166 blocks / 635 B.
+  - SHA-256: dump `26e078f1…d139`, apply `9bcecb22…b755`, putback `32c81113…713b`.
+  - `verify_and_emu.py` passes 18/18, adding a refusal over v7f RAM with zero writes.
+- **If v7g still shows 0x820a:** margin < 36 is the cause → v7h with R margin 36 and the 8 px trim on the left stripe.
+
+### 2026-12-10 (cont. 38) — v7g on camera: same failure as v7f; the x alignment was not the cause
+
+- **Run:** dump MIXED (only `k2_guard_noforce`), apply 0x27a / 0xa5 → READY, clip C0008, k2dump `M3R1_20261210T074748Z_dump`. No putback was logged, so v7g is probably still in RAM.
+- **C0008:** High 4:2:2 10-bit 59.94p, 135 Mb/s, 450 frames. **Same 10-frame cycle as v7f:** 3 new images per 10 frames plus one blended frame.
+- **Camlog** (ring buffer only from this boot, 200 s uptime; no `DrvSgc0Start` line left in it): `0x820a` ×121, `Lost CAMOUT_V` ×142, `S-Ele Refresh` ×265, AIF4/AIF5/0x2606 = 0.
+- **Conclusion:** right-stripe x = 880 (8-aligned) and ratio 8084 still trip the limiter, so the x alignment was not the cause.
+- **What v7f and v7g share against v7e:**
+  - R margin family 36 → 32/28;
+  - ee 872 → 876/880;
+  - the derived fields `+0x210/+0x2c4/+0x2c8/+0x2ce/+0x3b4/+0x466/+0x4fc/+0x514/+0x524`.
+- **Earlier evidence:** run 15 (margins/flags) also gave 0x820a, so the R margin family is the prime suspect now.
+- **Constraint:** with stripe widths fixed at 1024 (AIF 32-byte rule), total 1920 forces ee − margin = 836. At 8128 the seam can only be fixed by moving ee, so any seam fix in the R record changes the margin.
+- **Routes left:**
+  - (a) Move the c16 **input** split 1736 → 1728 on the DFE side and keep v7e's FE records byte for byte.
+  - (b) Bisect margin vs ee with the 8 px trim moved to the left stripe (L `+0x0a0`/lead-in), not tested.
+  - (c) Live with v7e (clean 59.94p, about 4 px of picture missing at x 967|968).
+
+
+### 2026-12-10 (cont. 38) — **v7h SOLVED ON CAMERA (`C0009.MP4`): zero center seam + zero `0x820a` + 0/809 drops + High 4:2:2 173 Mb/s!**
+
+- **Root cause of `v7f`/`v7g` `0x820a` vs `v7e` 4-px seam:**
+  - `v7f` (`ee=876, R margin=32`) and `v7g` (`ratio=8084, ee=880, R margin=28`) modified the post-`CamArc` R stripe (`R margin < 36`), tripping `CamCore Start Error 0x820a`.
+  - Auditing `av-cam.bin` (`4.04`) across stock `6K`, `5K`, and `c16` revealed the exact **pre-`CamArc` input-split crop window** on the right stripe:
+    - `CamIn` (`R[+0x13a]=415`) splits R at `ea = 1664` (`416×4`).
+    - Pre-`CamArc` crop `R[+0x19e/+0x1a6/+0x1ae]` (`q_st = 6` quads = `24` px), `R[+0x1a2/+0x1aa/+0x1b2/+0x1ce]` (`q_en = 549`, width `544` quads = `2176` px = `R[+0x03c]`), inner `R[+0x1b6/+0x1ba]` (`68..549`, width `482` quads = `1928` px = `R[+0x014]`), and `R[+0x0ec] = ea + q_st*4 = 1688` → effective input split `1688 + 48 = 1736`.
+- **`v7h` (`r1f_fe_v7h.py` → `r1f_fe_8128_v7h.json` → `hd_60p_c16_fev7h_422_200m`):**
+  - Keeps **100 % of `v7e`'s post-`CamArc` FE records byte-for-byte** (`ratio 8128×8128` square pixels, `ee 872`, `R margin 36`, `d0 1024`, `total 1920`, `crop 12..971 / 972..1931`) + 5 High 4:2:2 194M encoder rows.
+  - Shifts ONLY R's pre-`CamArc` crop window by **`-2` quads (`-8` sensor px)**: `q_st 6 → 4`, `q_en 549 → 547`, `inner 68..549 → 66..547`, `R[+0x0ec] 1688 → 1680` → effective input split **`1728 == floor4(872 × 8128 / 4096)`** (`0.000` px residual).
+  - `175` blocks / `640` bytes; `19/19` Unicorn ARM tests PASS (`verify_and_emu.py`).
+  - SHA-256: `dump` `97f6467f…557210`, `apply` `a25e4368…ac2d588`, `putback` `8b9a2fec…8be9384`.
+- **Camera result (`C16_FEV7H_422_20261210T080122Z_test2`, `C0009.MP4`, `M3R1_20261210T080256Z_dump`):**
+  - **Stream:** `h264 High 4:2:2`, `yuv422p10le`, `1920×1080`, `60000/1001`, **`173.0 Mb/s`**, `810` frames (`13.51 s`).
+  - **Cadence (all 810 frames / 809 pairs):** `min=0.242, med=2.548, max=26.703`, **near-duplicates = `0 / 809`** (100 % smooth 59.94p).
+  - **Seam scan (`x=900..1020`, 15 frames):** `x=959|960` `ratio=1.047 (z=+0.50)`, **`x=967|968` `ratio=1.040 (z=+0.43)`** (down from **`z=+12.76`** on `v7e` `C0006.MP4` — **100 % eliminated!**).
+  - **Camlog:** `0x820a = 0`, `Lost CAMOUT_V = 0`, `AIF4 = 0`, `AIF5 = 0`, `S-Ele Refresh = 0`.

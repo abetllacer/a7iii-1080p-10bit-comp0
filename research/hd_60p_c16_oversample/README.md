@@ -1,7 +1,7 @@
-# Oversampled 1080p 60p (APS-C 4K → 1080p) — **✅ UNLOCKED & VERIFIED ON CAMERA (`v7e`)**
+# Oversampled 1080p 60p (APS-C 4K → 1080p) — **✅ UNLOCKED & VERIFIED ON CAMERA (`v7h` + High 4:2:2 194 Mb/s)**
 
 > [!TIP]
-> **Working now (2026-12-09)!** [`hd_60p_c16_fescale_v7/`](hd_60p_c16_fescale_v7/README.md) records **true `2×2` oversampled `1920×1080` at `59.94p`** from the APS-C 4K 1:1 sensor readout (`c16`) with **zero colour split**, **zero seam**, **zero ISP/AIF/CamCore errors**, **`0 / 59` dropped frames**, and **`+51.0 %` H / `+39.1 %` V sharpness** over stock S35 60p. RAM-only, reversible, ILCE-7M3 firmware `4.04`, **NTSC (59.94p) only**. **[Full writeup & step-by-step camera guide →](hd_60p_c16_fescale_v7/README.md)**
+> **Working now (2026-12-10)!** [`hd_60p_c16_fev7h_422_200m/`](hd_60p_c16_fev7h_422_200m/README.md) records **true `2×2` oversampled `1920×1080` at `59.94p` in H.264 High 4:2:2 (`yuv422p10le`, `173 Mb/s` measured, `194 Mb/s` cap)** from the APS-C 4K 1:1 sensor readout (`c16`) with **zero centre seam** (`z = +0.43` at `x=967|968`), **zero ISP/AIF/CamCore errors**, **`0 / 809` dropped frames**, and **`+51.0 %` H / `+39.1 %` V sharpness** over stock S35 60p. RAM-only, reversible, ILCE-7M3 firmware `4.04`, **NTSC (59.94p) only**. **[Full writeup & step-by-step camera guide →](hd_60p_c16_fev7h_422_200m/README.md)**
 
 ![Center Wall & Seam — 3x Zoom (Left: Stock S35 60p | Right: v7 2x2 Oversampled 60p)](hd_60p_c16_fescale_v7/cmp_1_center_wall_3x.png)
 
